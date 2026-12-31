@@ -1,5 +1,5 @@
 # AI Trader (SimpleBot)
-This is a hobby project - it works fine with some profit as the models are trained for a "fearful market with no recovery in the last 12 months".
+This is a hobby project - it works fine with some profit as the models are trained in a "fearful market with no recovery in the last 12 months".
 This made the models a low risk tool and make buy decisions only when there are lots of green signals. 
 There is a high risk mode which is not great (no data yet for risk being a success in a fearful market), its not tested for a real bull run.
 
