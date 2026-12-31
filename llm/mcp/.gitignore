@@ -1,0 +1,14 @@
+# NEVER commit secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.venv/
+
+# Docker volumes
+data/

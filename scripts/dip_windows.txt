@@ -1,0 +1,371 @@
+======================================================================
+DIP WINDOW ANALYSIS — 90 days 1h candles via Kraken
+Generated: 2026-08-22 05:55 UTC
+Tokens analysed: 19
+======================================================================
+
+────────────────────────────────────────────────────────────
+  XRP  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    18:00  avg=-0.281%   dips_>0.5% → 17% of candles
+    05:00  avg=-0.234%   dips_>0.5% → 3% of candles
+    22:00  avg=-0.143%   dips_>0.5% → 20% of candles
+    10:00  avg=-0.049%   dips_>0.5% → 3% of candles
+    17:00  avg=-0.042%   dips_>0.5% → 7% of candles
+  Worst days:
+    Mon  avg=-0.067%
+    Tue  avg=+0.009%
+    Sun  avg=+0.016%
+  Best dip-buy windows (deepest avg drop = best entry):
+    18:00 UTC  avg=-0.281%  dips 17% of candles
+    05:00 UTC  avg=-0.234%  dips 3% of candles
+    22:00 UTC  avg=-0.143%  dips 20% of candles
+
+────────────────────────────────────────────────────────────
+  SOL  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    22:00  avg=-0.111%   dips_>0.5% → 13% of candles
+    00:00  avg=-0.065%   dips_>0.5% → 17% of candles
+    05:00  avg=-0.062%   dips_>0.5% → 3% of candles
+    09:00  avg=-0.056%   dips_>0.5% → 7% of candles
+    07:00  avg=-0.055%   dips_>0.5% → 7% of candles
+  Worst days:
+    Mon  avg=-0.022%
+    Thu  avg=+0.007%
+    Tue  avg=+0.013%
+  Best dip-buy windows (deepest avg drop = best entry):
+    22:00 UTC  avg=-0.111%  dips 13% of candles
+    00:00 UTC  avg=-0.065%  dips 17% of candles
+    05:00 UTC  avg=-0.062%  dips 3% of candles
+
+────────────────────────────────────────────────────────────
+  DOGE  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    18:00  avg=-0.208%   dips_>0.5% → 10% of candles
+    05:00  avg=-0.175%   dips_>0.5% → 3% of candles
+    22:00  avg=-0.110%   dips_>0.5% → 20% of candles
+    13:00  avg=-0.080%   dips_>0.5% → 17% of candles
+    11:00  avg=-0.069%   dips_>0.5% → 3% of candles
+  Worst days:
+    Mon  avg=-0.030%
+    Wed  avg=+0.016%
+    Sat  avg=+0.019%
+  Best dip-buy windows (deepest avg drop = best entry):
+    18:00 UTC  avg=-0.208%  dips 10% of candles
+    05:00 UTC  avg=-0.175%  dips 3% of candles
+    22:00 UTC  avg=-0.110%  dips 20% of candles
+
+────────────────────────────────────────────────────────────
+  ADA  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.181%   dips_>0.5% → 6% of candles
+    22:00  avg=-0.155%   dips_>0.5% → 20% of candles
+    10:00  avg=-0.152%   dips_>0.5% → 17% of candles
+    03:00  avg=-0.109%   dips_>0.5% → 20% of candles
+    19:00  avg=-0.107%   dips_>0.5% → 13% of candles
+  Worst days:
+    Mon  avg=-0.068%
+    Tue  avg=+0.006%
+    Sat  avg=+0.028%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.181%  dips 6% of candles
+    22:00 UTC  avg=-0.155%  dips 20% of candles
+    10:00 UTC  avg=-0.152%  dips 17% of candles
+
+────────────────────────────────────────────────────────────
+  XLM  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    18:00  avg=-0.264%   dips_>0.5% → 13% of candles
+    05:00  avg=-0.142%   dips_>0.5% → 13% of candles
+    22:00  avg=-0.118%   dips_>0.5% → 23% of candles
+    14:00  avg=-0.071%   dips_>0.5% → 30% of candles
+    09:00  avg=-0.062%   dips_>0.5% → 17% of candles
+  Worst days:
+    Mon  avg=-0.063%
+    Tue  avg=-0.015%
+    Sun  avg=+0.022%
+  Best dip-buy windows (deepest avg drop = best entry):
+    18:00 UTC  avg=-0.264%  dips 13% of candles
+    05:00 UTC  avg=-0.142%  dips 13% of candles
+    22:00 UTC  avg=-0.118%  dips 23% of candles
+
+────────────────────────────────────────────────────────────
+  HBAR  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.339%   dips_>0.5% → 13% of candles
+    18:00  avg=-0.086%   dips_>0.5% → 7% of candles
+    13:00  avg=-0.079%   dips_>0.5% → 10% of candles
+    00:00  avg=-0.059%   dips_>0.5% → 20% of candles
+    17:00  avg=-0.057%   dips_>0.5% → 20% of candles
+  Worst days:
+    Mon  avg=-0.020%
+    Tue  avg=-0.013%
+    Sun  avg=-0.013%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.339%  dips 13% of candles
+    18:00 UTC  avg=-0.086%  dips 7% of candles
+    13:00 UTC  avg=-0.079%  dips 10% of candles
+
+────────────────────────────────────────────────────────────
+  UNI  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    07:00  avg=-0.393%   dips_>0.5% → 33% of candles
+    05:00  avg=-0.236%   dips_>0.5% → 26% of candles
+    03:00  avg=-0.211%   dips_>0.5% → 37% of candles
+    22:00  avg=-0.165%   dips_>0.5% → 27% of candles
+    18:00  avg=-0.100%   dips_>0.5% → 27% of candles
+  Worst days:
+    Mon  avg=-0.114%
+    Sat  avg=-0.071%
+    Fri  avg=-0.027%
+  Best dip-buy windows (deepest avg drop = best entry):
+    07:00 UTC  avg=-0.393%  dips 33% of candles
+    05:00 UTC  avg=-0.236%  dips 26% of candles
+    03:00 UTC  avg=-0.211%  dips 37% of candles
+
+────────────────────────────────────────────────────────────
+  LTC  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.180%   dips_>0.5% → 6% of candles
+    03:00  avg=-0.096%   dips_>0.5% → 7% of candles
+    10:00  avg=-0.096%   dips_>0.5% → 3% of candles
+    22:00  avg=-0.087%   dips_>0.5% → 20% of candles
+    13:00  avg=-0.041%   dips_>0.5% → 13% of candles
+  Worst days:
+    Mon  avg=-0.038%
+    Sat  avg=-0.006%
+    Thu  avg=+0.021%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.180%  dips 6% of candles
+    03:00 UTC  avg=-0.096%  dips 7% of candles
+    10:00 UTC  avg=-0.096%  dips 3% of candles
+
+────────────────────────────────────────────────────────────
+  ICP  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.239%   dips_>0.5% → 13% of candles
+    18:00  avg=-0.168%   dips_>0.5% → 17% of candles
+    01:00  avg=-0.153%   dips_>0.5% → 33% of candles
+    22:00  avg=-0.109%   dips_>0.5% → 17% of candles
+    11:00  avg=-0.055%   dips_>0.5% → 3% of candles
+  Worst days:
+    Tue  avg=-0.032%
+    Sat  avg=-0.003%
+    Mon  avg=+0.004%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.239%  dips 13% of candles
+    18:00 UTC  avg=-0.168%  dips 17% of candles
+    01:00 UTC  avg=-0.153%  dips 33% of candles
+
+────────────────────────────────────────────────────────────
+  LINK  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    13:00  avg=-0.124%   dips_>0.5% → 20% of candles
+    22:00  avg=-0.106%   dips_>0.5% → 13% of candles
+    18:00  avg=-0.096%   dips_>0.5% → 10% of candles
+    05:00  avg=-0.089%   dips_>0.5% → 6% of candles
+    00:00  avg=-0.033%   dips_>0.5% → 10% of candles
+  Worst days:
+    Mon  avg=-0.050%
+    Thu  avg=+0.037%
+    Sat  avg=+0.040%
+  Best dip-buy windows (deepest avg drop = best entry):
+    13:00 UTC  avg=-0.124%  dips 20% of candles
+    22:00 UTC  avg=-0.106%  dips 13% of candles
+    18:00 UTC  avg=-0.096%  dips 10% of candles
+
+────────────────────────────────────────────────────────────
+  RENDER  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    22:00  avg=-0.235%   dips_>0.5% → 27% of candles
+    18:00  avg=-0.176%   dips_>0.5% → 27% of candles
+    05:00  avg=-0.171%   dips_>0.5% → 16% of candles
+    14:00  avg=-0.135%   dips_>0.5% → 20% of candles
+    07:00  avg=-0.074%   dips_>0.5% → 10% of candles
+  Worst days:
+    Mon  avg=-0.098%
+    Sat  avg=-0.040%
+    Tue  avg=-0.020%
+  Best dip-buy windows (deepest avg drop = best entry):
+    22:00 UTC  avg=-0.235%  dips 27% of candles
+    18:00 UTC  avg=-0.176%  dips 27% of candles
+    05:00 UTC  avg=-0.171%  dips 16% of candles
+
+────────────────────────────────────────────────────────────
+  AVAX  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    18:00  avg=-0.199%   dips_>0.5% → 17% of candles
+    22:00  avg=-0.140%   dips_>0.5% → 23% of candles
+    05:00  avg=-0.133%   dips_>0.5% → 6% of candles
+    09:00  avg=-0.118%   dips_>0.5% → 17% of candles
+    13:00  avg=-0.115%   dips_>0.5% → 33% of candles
+  Worst days:
+    Mon  avg=-0.041%
+    Sat  avg=+0.007%
+    Tue  avg=+0.017%
+  Best dip-buy windows (deepest avg drop = best entry):
+    18:00 UTC  avg=-0.199%  dips 17% of candles
+    22:00 UTC  avg=-0.140%  dips 23% of candles
+    05:00 UTC  avg=-0.133%  dips 6% of candles
+
+────────────────────────────────────────────────────────────
+  SUI  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.236%   dips_>0.5% → 6% of candles
+    22:00  avg=-0.220%   dips_>0.5% → 23% of candles
+    18:00  avg=-0.170%   dips_>0.5% → 13% of candles
+    09:00  avg=-0.095%   dips_>0.5% → 13% of candles
+    11:00  avg=-0.082%   dips_>0.5% → 3% of candles
+  Worst days:
+    Mon  avg=-0.052%
+    Tue  avg=-0.002%
+    Thu  avg=+0.007%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.236%  dips 6% of candles
+    22:00 UTC  avg=-0.220%  dips 23% of candles
+    18:00 UTC  avg=-0.170%  dips 13% of candles
+
+────────────────────────────────────────────────────────────
+  NEAR  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    14:00  avg=-0.224%   dips_>0.5% → 30% of candles
+    18:00  avg=-0.123%   dips_>0.5% → 23% of candles
+    11:00  avg=-0.121%   dips_>0.5% → 20% of candles
+    12:00  avg=-0.102%   dips_>0.5% → 27% of candles
+    09:00  avg=-0.088%   dips_>0.5% → 20% of candles
+  Worst days:
+    Mon  avg=-0.048%
+    Tue  avg=-0.035%
+    Sat  avg=-0.015%
+  Best dip-buy windows (deepest avg drop = best entry):
+    14:00 UTC  avg=-0.224%  dips 30% of candles
+    18:00 UTC  avg=-0.123%  dips 23% of candles
+    11:00 UTC  avg=-0.121%  dips 20% of candles
+
+────────────────────────────────────────────────────────────
+  ALGO  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    05:00  avg=-0.161%   dips_>0.5% → 6% of candles
+    01:00  avg=-0.148%   dips_>0.5% → 27% of candles
+    22:00  avg=-0.126%   dips_>0.5% → 27% of candles
+    19:00  avg=-0.109%   dips_>0.5% → 17% of candles
+    14:00  avg=-0.092%   dips_>0.5% → 27% of candles
+  Worst days:
+    Tue  avg=-0.039%
+    Sat  avg=-0.036%
+    Wed  avg=-0.012%
+  Best dip-buy windows (deepest avg drop = best entry):
+    05:00 UTC  avg=-0.161%  dips 6% of candles
+    01:00 UTC  avg=-0.148%  dips 27% of candles
+    22:00 UTC  avg=-0.126%  dips 27% of candles
+
+────────────────────────────────────────────────────────────
+  DOT  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    22:00  avg=-0.148%   dips_>0.5% → 17% of candles
+    05:00  avg=-0.076%   dips_>0.5% → 6% of candles
+    03:00  avg=-0.065%   dips_>0.5% → 20% of candles
+    17:00  avg=-0.056%   dips_>0.5% → 20% of candles
+    13:00  avg=-0.034%   dips_>0.5% → 17% of candles
+  Worst days:
+    Mon  avg=-0.036%
+    Tue  avg=+0.007%
+    Sun  avg=+0.018%
+  Best dip-buy windows (deepest avg drop = best entry):
+    22:00 UTC  avg=-0.148%  dips 17% of candles
+    05:00 UTC  avg=-0.076%  dips 6% of candles
+    03:00 UTC  avg=-0.065%  dips 20% of candles
+
+────────────────────────────────────────────────────────────
+  FET  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    18:00  avg=-0.196%   dips_>0.5% → 30% of candles
+    22:00  avg=-0.176%   dips_>0.5% → 23% of candles
+    09:00  avg=-0.150%   dips_>0.5% → 23% of candles
+    05:00  avg=-0.149%   dips_>0.5% → 10% of candles
+    12:00  avg=-0.108%   dips_>0.5% → 23% of candles
+  Worst days:
+    Sat  avg=-0.064%
+    Mon  avg=-0.034%
+    Tue  avg=-0.032%
+  Best dip-buy windows (deepest avg drop = best entry):
+    18:00 UTC  avg=-0.196%  dips 30% of candles
+    22:00 UTC  avg=-0.176%  dips 23% of candles
+    09:00 UTC  avg=-0.150%  dips 23% of candles
+
+────────────────────────────────────────────────────────────
+  BTC  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    22:00  avg=-0.072%   dips_>0.5% → 7% of candles
+    13:00  avg=-0.070%   dips_>0.5% → 10% of candles
+    00:00  avg=-0.054%   dips_>0.5% → 0% of candles
+    07:00  avg=-0.046%   dips_>0.5% → 3% of candles
+    11:00  avg=-0.045%   dips_>0.5% → 3% of candles
+  Worst days:
+    Mon  avg=-0.016%
+    Sat  avg=-0.009%
+    Tue  avg=+0.010%
+  Best dip-buy windows (deepest avg drop = best entry):
+    22:00 UTC  avg=-0.072%  dips 7% of candles
+    13:00 UTC  avg=-0.070%  dips 10% of candles
+    00:00 UTC  avg=-0.054%  dips 0% of candles
+
+────────────────────────────────────────────────────────────
+  ETH  (721 candles, ~30d)
+────────────────────────────────────────────────────────────
+  Worst UTC hours (avg candle change):
+    22:00  avg=-0.107%   dips_>0.5% → 10% of candles
+    13:00  avg=-0.106%   dips_>0.5% → 20% of candles
+    07:00  avg=-0.087%   dips_>0.5% → 7% of candles
+    00:00  avg=-0.079%   dips_>0.5% → 17% of candles
+    18:00  avg=-0.058%   dips_>0.5% → 7% of candles
+  Worst days:
+    Mon  avg=-0.045%
+    Sat  avg=-0.033%
+    Thu  avg=+0.014%
+  Best dip-buy windows (deepest avg drop = best entry):
+    22:00 UTC  avg=-0.107%  dips 10% of candles
+    13:00 UTC  avg=-0.106%  dips 20% of candles
+    07:00 UTC  avg=-0.087%  dips 7% of candles
+
+======================================================================
+CROSS-TOKEN: Hours where MOST tokens dip simultaneously
+(These are the dangerous buy windows AND best dip-buy opportunities)
+======================================================================
+  05:00 UTC  14 tokens: XRP SOL DOGE ADA XLM HBAR UNI LTC ICP RENDER AVAX SUI ALGO DOT
+  22:00 UTC  14 tokens: XRP SOL DOGE ADA XLM LINK RENDER AVAX SUI ALGO DOT FET BTC ETH
+  18:00 UTC  11 tokens: XRP DOGE XLM HBAR ICP LINK RENDER AVAX SUI NEAR FET
+  13:00 UTC   4 tokens: HBAR LINK BTC ETH
+  03:00 UTC   3 tokens: UNI LTC DOT
+  00:00 UTC   2 tokens: SOL BTC
+  10:00 UTC   2 tokens: ADA LTC
+  07:00 UTC   2 tokens: UNI ETH
+  01:00 UTC   2 tokens: ICP ALGO
+  14:00 UTC   1 tokens: NEAR
+
+======================================================================
+CROSS-TOKEN: Days where MOST tokens dip simultaneously
+======================================================================
+  Mon  17 tokens: XRP SOL DOGE ADA XLM HBAR UNI LTC LINK RENDER AVAX SUI NEAR DOT FET BTC ETH
+  Tue   9 tokens: XRP ADA XLM HBAR ICP SUI NEAR ALGO DOT
+  Sat   9 tokens: UNI LTC ICP RENDER AVAX ALGO FET BTC ETH
+  Thu   2 tokens: SOL LINK
+  Wed   1 tokens: DOGE

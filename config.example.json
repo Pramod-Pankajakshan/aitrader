@@ -1,0 +1,4 @@
+{
+  "deploy_secret": "CHANGE_ME_long_random_string",
+  "admin_secret": "CHANGE_ME_different_long_random_string"
+}

@@ -1,0 +1,277 @@
+[
+  {
+    "symbol": "BTC",
+    "trained_at": "2026-08-02T17:06:01.086948",
+    "candles": 8737,
+    "accuracy": 0.4165,
+    "buy_precision": 0.2439,
+    "sell_precision": 0.3568,
+    "feature_cols": [
+      "rsi",
+      "stoch_rsi",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "ema_cross",
+      "bb_pos",
+      "atr_pct",
+      "vol_ratio",
+      "vol_trend",
+      "mom_1",
+      "mom_3",
+      "mom_6",
+      "mom_12",
+      "dist_high",
+      "dist_low",
+      "body_size",
+      "upper_wick",
+      "lower_wick"
+    ],
+    "top_features": [
+      [
+        "atr_pct",
+        "0.08808012"
+      ],
+      [
+        "dist_low",
+        "0.057700038"
+      ],
+      [
+        "vol_trend",
+        "0.057039615"
+      ],
+      [
+        "body_size",
+        "0.056562923"
+      ],
+      [
+        "ema_cross",
+        "0.05437039"
+      ]
+    ],
+    "thresholds": {
+      "buy": 0.8,
+      "sell": 0.6
+    }
+  },
+  {
+    "symbol": "ETH",
+    "trained_at": "2026-08-02T17:06:02.675204",
+    "candles": 8737,
+    "accuracy": 0.4491,
+    "buy_precision": 0.2967,
+    "sell_precision": 0.3746,
+    "feature_cols": [
+      "rsi",
+      "stoch_rsi",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "ema_cross",
+      "bb_pos",
+      "atr_pct",
+      "vol_ratio",
+      "vol_trend",
+      "mom_1",
+      "mom_3",
+      "mom_6",
+      "mom_12",
+      "dist_high",
+      "dist_low",
+      "body_size",
+      "upper_wick",
+      "lower_wick"
+    ],
+    "top_features": [
+      [
+        "atr_pct",
+        "0.09507301"
+      ],
+      [
+        "dist_low",
+        "0.060640216"
+      ],
+      [
+        "ema_cross",
+        "0.05828567"
+      ],
+      [
+        "dist_high",
+        "0.05686519"
+      ],
+      [
+        "macd",
+        "0.056309383"
+      ]
+    ],
+    "thresholds": {
+      "buy": 1.0,
+      "sell": 0.7
+    }
+  },
+  {
+    "symbol": "XRP",
+    "trained_at": "2026-08-02T17:06:04.503563",
+    "candles": 8737,
+    "accuracy": 0.4994,
+    "buy_precision": 0.2705,
+    "sell_precision": 0.4152,
+    "feature_cols": [
+      "rsi",
+      "stoch_rsi",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "ema_cross",
+      "bb_pos",
+      "atr_pct",
+      "vol_ratio",
+      "vol_trend",
+      "mom_1",
+      "mom_3",
+      "mom_6",
+      "mom_12",
+      "dist_high",
+      "dist_low",
+      "body_size",
+      "upper_wick",
+      "lower_wick"
+    ],
+    "top_features": [
+      [
+        "atr_pct",
+        "0.08945653"
+      ],
+      [
+        "macd_signal",
+        "0.065226205"
+      ],
+      [
+        "dist_high",
+        "0.058675904"
+      ],
+      [
+        "vol_ratio",
+        "0.058454104"
+      ],
+      [
+        "dist_low",
+        "0.057990152"
+      ]
+    ],
+    "thresholds": {
+      "buy": 1.2,
+      "sell": 0.8
+    }
+  },
+  {
+    "symbol": "SOL",
+    "trained_at": "2026-08-02T17:06:06.216509",
+    "candles": 8737,
+    "accuracy": 0.4622,
+    "buy_precision": 0.3262,
+    "sell_precision": 0.3907,
+    "feature_cols": [
+      "rsi",
+      "stoch_rsi",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "ema_cross",
+      "bb_pos",
+      "atr_pct",
+      "vol_ratio",
+      "vol_trend",
+      "mom_1",
+      "mom_3",
+      "mom_6",
+      "mom_12",
+      "dist_high",
+      "dist_low",
+      "body_size",
+      "upper_wick",
+      "lower_wick"
+    ],
+    "top_features": [
+      [
+        "atr_pct",
+        "0.0935101"
+      ],
+      [
+        "macd_signal",
+        "0.059141938"
+      ],
+      [
+        "dist_low",
+        "0.05649083"
+      ],
+      [
+        "dist_high",
+        "0.056371346"
+      ],
+      [
+        "vol_ratio",
+        "0.054276116"
+      ]
+    ],
+    "thresholds": {
+      "buy": 1.2,
+      "sell": 0.8
+    }
+  },
+  {
+    "symbol": "DOGE",
+    "trained_at": "2026-08-02T17:06:08.168994",
+    "candles": 8737,
+    "accuracy": 0.5257,
+    "buy_precision": 0.2,
+    "sell_precision": 0.3214,
+    "feature_cols": [
+      "rsi",
+      "stoch_rsi",
+      "macd",
+      "macd_signal",
+      "macd_hist",
+      "ema_cross",
+      "bb_pos",
+      "atr_pct",
+      "vol_ratio",
+      "vol_trend",
+      "mom_1",
+      "mom_3",
+      "mom_6",
+      "mom_12",
+      "dist_high",
+      "dist_low",
+      "body_size",
+      "upper_wick",
+      "lower_wick"
+    ],
+    "top_features": [
+      [
+        "atr_pct",
+        "0.07738229"
+      ],
+      [
+        "macd_signal",
+        "0.06442722"
+      ],
+      [
+        "dist_low",
+        "0.06271262"
+      ],
+      [
+        "ema_cross",
+        "0.057116266"
+      ],
+      [
+        "macd",
+        "0.05599213"
+      ]
+    ],
+    "thresholds": {
+      "buy": 1.5,
+      "sell": 1.0
+    }
+  }
+]

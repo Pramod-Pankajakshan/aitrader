@@ -1,0 +1,14 @@
+# SimpleBot cron jobs
+# Install with: crontab /path/to/bot.crontab
+# View active: crontab -l
+# Edit active:  crontab -e
+
+# ── Retraining (every 2 days) ──────────────────────────────────────────────
+# 1am: label trades → 2am: retrain models
+0 1 */2 * * cd $HOME/Documents/bot && python3 label_trades.py --apply >> $HOME/Documents/bot/train.log 2>&1
+0 2 */2 * * cd $HOME/Documents/bot && python3 weekly_train.py >> $HOME/Documents/bot/train.log 2>&1
+
+# ── Health check (every 30 minutes) ───────────────────────────────────────
+# Scans logs for errors, detects loops, checks model status.
+# Writes health_data.js so the dashboard shows live health on refresh.
+*/30 * * * * cd $HOME/Documents/bot && python3 check_bot_health.py >> $HOME/Documents/bot/health.log 2>&1

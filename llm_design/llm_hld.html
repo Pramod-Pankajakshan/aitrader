@@ -1,0 +1,452 @@
+<title>SimpleBot LLM Pipeline</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+  :root {
+    --bg:      #f2f4f7;
+    --surf:    #ffffff;
+    --panel:   #edf0f4;
+    --border:  #d4dae4;
+    --text:    #1c2b3a;
+    --muted:   #607080;
+    --blue:    #1a6fdb;
+    --green:   #0d9450;
+    --amber:   #b87010;
+    --purple:  #6840cc;
+    --red:     #c03825;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+    padding-inline: 20px;
+    padding-block: 24px;
+  }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  /* page header */
+  .page-hdr { margin-bottom: 32px; }
+  .page-hdr h1 { font-size: 17px; font-weight: 600; color: var(--text); }
+  .page-hdr p  { color: var(--muted); font-size: 11px; margin-top: 3px; font-family: 'IBM Plex Mono', monospace; }
+
+  /* legend */
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 28px; }
+  .leg { display: flex; align-items: center; gap: 6px; font-size: 10px; font-family: 'IBM Plex Mono', monospace; color: var(--muted); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* phase wrapper */
+  .phases { display: flex; flex-direction: column; gap: 0; }
+
+  /* phase */
+  .phase {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 0;
+    position: relative;
+  }
+
+  /* phase label col */
+  .phase-label-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    padding-right: 20px;
+    padding-top: 4px;
+    position: relative;
+  }
+  .phase-label-col::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 12px;
+    bottom: -40px;
+    width: 2px;
+    background: var(--border);
+  }
+  .phase:last-child .phase-label-col::after { display: none; }
+
+  /* connector dot */
+  .connector-dot {
+    position: absolute;
+    right: -5px;
+    top: 12px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid var(--bg);
+    z-index: 1;
+  }
+
+  /* arrow between phases */
+  .phase-arrow {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    margin: 0;
+    height: 40px;
+  }
+  .phase-arrow-left {
+    border-right: 2px solid var(--border);
+    position: relative;
+  }
+  .phase-arrow-right {
+    display: flex;
+    align-items: center;
+    padding-left: 28px;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .arrow-chevron {
+    width: 0; height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-left: 9px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .phase-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+  .phase-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-align: right;
+  }
+
+  /* phase body */
+  .phase-body {
+    padding-left: 28px;
+    padding-bottom: 8px;
+  }
+
+  /* component grid inside phase */
+  .comp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 10px;
+    margin-top: 2px;
+  }
+
+  /* card */
+  .card {
+    background: var(--surf);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .card.built   { border-left: 3px solid var(--green); }
+  .card.new     { border-left: 3px solid var(--amber); }
+  .card.output  { border-left: 3px solid var(--purple); }
+  .card.gemini  { border-left: 3px solid var(--blue); background: #eef4ff; }
+
+  .card-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .card-body {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.6;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .card-body b { color: var(--text); font-weight: 600; }
+
+  .tag {
+    display: inline-block;
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    padding: 1px 5px;
+    border-radius: 3px;
+    margin-top: 7px;
+    font-weight: 600;
+  }
+  .tag.built  { background: rgba(34,217,122,.12); color: var(--green); }
+  .tag.new    { background: rgba(224,154,32,.12);  color: var(--amber); }
+  .tag.info   { background: rgba(61,139,255,.12);  color: var(--blue); }
+
+  /* verdict row */
+  .verdict-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .verd {
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+  .verd.good   { background: rgba(34,217,122,.15); color: var(--green); }
+  .verd.ok     { background: rgba(224,154,32,.15);  color: var(--amber); }
+  .verd.panic  { background: rgba(224,90,58,.15);   color: var(--red); }
+  .verd.health { background: rgba(155,107,255,.15); color: var(--purple); }
+
+  /* wide card */
+  .card-wide {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .card-wide .card-title { margin-bottom: 3px; }
+
+  /* section divider */
+  .section-divider {
+    margin: 6px 0 10px;
+    font-size: 9px;
+    font-family: 'IBM Plex Mono', monospace;
+    color: var(--muted);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 640px) {
+    .phase { grid-template-columns: 90px 1fr; }
+    .phase-arrow { grid-template-columns: 90px 1fr; }
+    .phase-label-col { padding-right: 12px; }
+    .phase-body { padding-left: 16px; }
+  }
+</style>
+
+<div class="page-hdr">
+  <h1>SimpleBot — LLM Pipeline</h1>
+  <p>Data Collection → Data Prep for Gemini → Gemini to UI</p>
+</div>
+
+<div class="legend">
+  <div class="leg"><div class="dot" style="background:var(--green)"></div>already built</div>
+  <div class="leg"><div class="dot" style="background:var(--amber)"></div>new to build</div>
+  <div class="leg"><div class="dot" style="background:var(--blue)"></div>Gemini API</div>
+  <div class="leg"><div class="dot" style="background:var(--purple)"></div>UI output</div>
+</div>
+
+<div class="phases">
+
+  <!-- ══ PHASE 1: DATA COLLECTION ══ -->
+  <div class="phase">
+    <div class="phase-label-col">
+      <div class="phase-num">Phase 1</div>
+      <div class="phase-name" style="color:var(--green)">Data<br>Collection</div>
+      <div class="connector-dot" style="background:var(--green)"></div>
+    </div>
+    <div class="phase-body">
+      <div class="comp-grid">
+
+        <div class="card built">
+          <div class="card-title">ml_training_data.jsonl</div>
+          <div class="card-body">
+            <b>What:</b> every BUY/SKIP decision<br>
+            <b>Fields:</b> score · rsi · macd_hist · btc_drop · fg_value · ema · bb_pct · outcome_label<br>
+            <b>Volume:</b> ~500 rows/day · 90 days kept
+          </div>
+          <span class="tag built">✓ on disk · Mint</span>
+        </div>
+
+        <div class="card built">
+          <div class="card-title">trade_journal.jsonl</div>
+          <div class="card-body">
+            <b>What:</b> every BUY / SELL event<br>
+            <b>Fields:</b> sym · type · price · qty · proceeds · profit<br>
+            <b>Use:</b> win rate per symbol
+          </div>
+          <span class="tag built">✓ on disk · Mint</span>
+        </div>
+
+        <div class="card built">
+          <div class="card-title">trades.log</div>
+          <div class="card-body">
+            <b>What:</b> raw runtime log<br>
+            <b>Filtered:</b> SKIP / BUY / SELL / stoploss / crash / fee_guard / cooldown<br>
+            <b>Volume:</b> last 50,000 lines
+          </div>
+          <span class="tag built">✓ on disk · Mint</span>
+        </div>
+
+        <div class="card built">
+          <div class="card-title">ml_decisions.db</div>
+          <div class="card-body">
+            <b>What:</b> SQLite · 4 tables<br>skip_decisions · buy_decisions<br>sell_decisions · hold_decisions<br>
+            <b>Mint only</b> — skipped on Mac
+          </div>
+          <span class="tag built">✓ on disk · Mint</span>
+        </div>
+
+        <div class="card new">
+          <div class="card-title">market_signals.jsonl ⊕</div>
+          <div class="card-body">
+            <b>What:</b> live market snapshots<br>
+            <b>Written by:</b> bot_server.py background thread · every 30 min<br>
+            <b>Fields:</b> btc_rsi · fg_value · fg_zone · btc_drop_1h · momentum · skip_rate_today · top_skip_reason · n_positions · usd_balance
+          </div>
+          <span class="tag new">⊕ new — write thread in bot_server.py</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- arrow -->
+  <div class="phase-arrow">
+    <div class="phase-arrow-left"></div>
+    <div class="phase-arrow-right">
+      <div class="arrow-chevron"></div>
+      all 5 sources fed into rag_indexer.py → chunked into natural-language sentences
+    </div>
+  </div>
+
+  <!-- ══ PHASE 2: DATA PREP FOR GEMINI ══ -->
+  <div class="phase">
+    <div class="phase-label-col">
+      <div class="phase-num">Phase 2</div>
+      <div class="phase-name" style="color:var(--blue)">Data Prep<br>for Gemini</div>
+      <div class="connector-dot" style="background:var(--blue)"></div>
+    </div>
+    <div class="phase-body">
+      <div class="comp-grid">
+
+        <div class="card built">
+          <div class="card-title">rag_indexer.py — chunkers</div>
+          <div class="card-body">
+            Converts each raw row → 1 natural-language sentence<br><br>
+            <b>Example output:</b><br>
+            "ATOM SKIP 2026-09-20 14:22: score_gate. score=34 rsi=67.2 btc_drop=-2.1% fg=35(Fear)"<br><br>
+            Each chunk: id · text · metadata (sym · date · type · source)
+          </div>
+          <span class="tag built">✓ built · +chunk_market_signals() needed</span>
+        </div>
+
+        <div class="card gemini">
+          <div class="card-title">Gemini text-embedding-004</div>
+          <div class="card-body">
+            Each chunk → API call → 768-float vector<br>
+            <b>Task type:</b> RETRIEVAL_DOCUMENT (at index)<br>
+            <b>Task type:</b> RETRIEVAL_QUERY (at query)<br>
+            <b>Batch size:</b> 50 chunks per call<br>
+            <b>Rate limit:</b> 0.1s sleep between batches
+          </div>
+          <span class="tag info">Gemini free tier · same key</span>
+        </div>
+
+        <div class="card built">
+          <div class="card-title">ChromaDB  rag_db/</div>
+          <div class="card-body">
+            PersistentClient · collection: simplebot_rag<br>
+            <b>Similarity:</b> cosine · HNSW index<br>
+            <b>Capacity:</b> ~50k chunks · grows daily<br>
+            <b>Incremental:</b> state file tracks last_run<br>
+            Only new rows embedded on each run
+          </div>
+          <span class="tag built">✓ built · rag_db/ folder</span>
+        </div>
+
+        <div class="card new">
+          <div class="card-title">market_signals chunk format ⊕</div>
+          <div class="card-body">
+            Raw JSON snapshot →<br>
+            "Market 2026-09-20 20:30: btc_rsi=58.2 fg=42(Fear) momentum=weak btc_drop_1h=-0.8% skip_rate=94.2% top_skip=score_gate positions=3 cash=$145.20"<br><br>
+            Metadata: type=SIGNAL · date · source=market_signals
+          </div>
+          <span class="tag new">⊕ chunk_market_signals() in rag_indexer.py</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- arrow -->
+  <div class="phase-arrow">
+    <div class="phase-arrow-left"></div>
+    <div class="phase-arrow-right">
+      <div class="arrow-chevron"></div>
+      tool query → embed question → ChromaDB top-6 chunks → Gemini Flash → verdict
+    </div>
+  </div>
+
+  <!-- ══ PHASE 3: GEMINI → UI ══ -->
+  <div class="phase">
+    <div class="phase-label-col">
+      <div class="phase-num">Phase 3</div>
+      <div class="phase-name" style="color:var(--purple)">Gemini<br>to UI</div>
+      <div class="connector-dot" style="background:var(--purple)"></div>
+    </div>
+    <div class="phase-body">
+      <div class="comp-grid">
+
+        <div class="card new">
+          <div class="card-title">llm_analyst.py ⊕</div>
+          <div class="card-body">
+            <b>market_sentiment():</b><br>
+            · query: "current market btc rsi fear greed skip rate momentum"<br>
+            · ChromaDB top-6 SIGNAL + SKIP chunks<br>
+            · Gemini Flash → parse verdict<br><br>
+            <b>model_health():</b><br>
+            · query: "label distribution win rate last 7 days great good loss"<br>
+            · ChromaDB top-6 BUY/SKIP chunks<br>
+            · Gemini Flash → parse verdict
+          </div>
+          <span class="tag new">⊕ new file</span>
+        </div>
+
+        <div class="card gemini">
+          <div class="card-title">Gemini 1.5 Flash</div>
+          <div class="card-body">
+            System prompt + 6 context chunks + query → verdict<br><br>
+            <b>Prompt structure:</b><br>
+            "You are a trading bot analyst. Answer ONLY from the log context below. Return a single verdict word (GOOD / OK / PANIC) followed by 2-3 sentence explanation. Cite actual values."<br><br>
+            temp=0.2 · max_tokens=256
+          </div>
+          <span class="tag info">free tier · 1,500 req/day</span>
+        </div>
+
+        <div class="card new">
+          <div class="card-title">bot_server.py endpoints ⊕</div>
+          <div class="card-body">
+            <b>GET /api/llm_market_sentiment</b><br>
+            → calls llm_analyst.market_sentiment()<br>
+            → cache: 10 min<br>
+            → returns: { verdict, reasoning, sources }<br><br>
+            <b>GET /api/llm_model_health</b><br>
+            → calls llm_analyst.model_health()<br>
+            → cache: 30 min<br>
+            → returns: { verdict, reasoning, sources }
+          </div>
+          <span class="tag new">⊕ 2 new endpoints in bot_server.py</span>
+        </div>
+
+        <div class="card output">
+          <div class="card-title">Dashboard UI</div>
+          <div class="card-body">
+            New panel in simplebot_dashboard.html<br><br>
+            <b>Market Sentiment badge:</b>
+          </div>
+          <div class="verdict-row">
+            <span class="verd good">GOOD</span>
+            <span class="verd ok">OK</span>
+            <span class="verd panic">PANIC</span>
+          </div>
+          <div class="card-body" style="margin-top:8px">
+            <b>Model Health badge:</b>
+          </div>
+          <div class="verdict-row">
+            <span class="verd health">HEALTHY</span>
+            <span class="verd ok">DEGRADED</span>
+            <span class="verd panic">POOR</span>
+          </div>
+          <span class="tag new">⊕ new panel in dashboard</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+</div>

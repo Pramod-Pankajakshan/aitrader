@@ -1,0 +1,3253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimpleBot Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<!-- Health data written every 30min by check_bot_health.py cron -->
+<script src="health_data.js" onerror="window.HEALTH_DATA=null"></script>
+<style>
+  :root {
+    --bg: #0d1117; --surface: #161b22; --border: #30363d;
+    --text: #c9d1d9; --muted: #8b949e; --accent: #58a6ff;
+    --green: #3fb950; --red: #f85149; --yellow: #d29922;
+    --purple: #bc8cff; --orange: #ffa657;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; }
+
+  /* NAV */
+  nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; display: flex; align-items: center; gap: 0; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; }
+  nav h1 { font-size: 16px; font-weight: 700; color: var(--accent); padding: 14px 0; margin-right: 24px; white-space: nowrap; }
+  .nav-tab { padding: 14px 16px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; font-size: 13px; transition: all .15s; white-space: nowrap; }
+  .nav-tab:hover { color: var(--text); }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  /* Risk Mode */
+  .risk-wrap { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 8px; }
+  .risk-label { font-size: 10px; color: var(--muted); white-space: nowrap; }
+  .risk-btn { background: #1c2128; border: 1px solid var(--border); border-radius: 4px; padding: 3px 9px; font-size: 11px; color: var(--muted); cursor: pointer; transition: all .15s; font-family: inherit; }
+  .risk-btn:hover { border-color: #555; color: var(--text); }
+  .risk-btn.active-low    { background: #0d2a1a; border-color: var(--green);  color: var(--green);  font-weight: 600; }
+  .risk-btn.active-medium { background: #2a2200; border-color: var(--yellow); color: var(--yellow); font-weight: 600; }
+  .risk-btn.active-high   { background: #2a0d0d; border-color: var(--red);   color: var(--red);   font-weight: 600; }
+
+  /* PANELS */
+  .panel { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin-bottom: 16px; }
+  .card h2 { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 14px; display: flex; align-items: center; gap: 8px; }
+  .card h3 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+
+  /* STATUS GRID */
+  .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+  .stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .stat-card .value { font-size: 22px; font-weight: 700; }
+  .stat-card .sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .green { color: var(--green); } .red { color: var(--red); } .yellow { color: var(--yellow); } .accent { color: var(--accent); } .purple { color: var(--purple); }
+
+  /* BADGE */
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge.green { background: #1a3a2a; color: var(--green); }
+  .badge.red { background: #3a1a1a; color: var(--red); }
+  .badge.yellow { background: #3a2a0a; color: var(--yellow); }
+  .badge.blue { background: #0d2a4a; color: var(--accent); }
+  .badge.purple { background: #2a1a3a; color: var(--purple); }
+  .badge.gray { background: #21262d; color: var(--muted); }
+
+  /* FORCE SELL BUTTON */
+  .force-sell-btn { padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid var(--red); background: transparent; color: var(--red); transition: background 0.15s, color 0.15s; white-space: nowrap; }
+  .force-sell-btn:hover:not(:disabled) { background: var(--red); color: #fff; }
+  .force-sell-btn.disabled, .force-sell-btn:disabled { border-color: #444; color: #555; cursor: not-allowed; }
+
+  /* TABLES */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; font-weight: 600; }
+  td { padding: 8px 12px; border-bottom: 1px solid #21262d; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #1c2128; }
+
+  /* DIAGRAM CONTAINERS */
+  .mermaid-wrap { background: #161b22; border: 1px solid var(--border); border-radius: 8px; padding: 20px; overflow-x: auto; margin-bottom: 16px; }
+  .mermaid { text-align: center; }
+
+  /* LOG */
+  .log-box { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 14px; font-family: 'Cascadia Code', 'Fira Code', monospace; font-size: 12px; line-height: 1.6; max-height: 400px; overflow-y: auto; }
+  .log-box .ok   { color: var(--green); }
+  .log-box .warn { color: var(--yellow); }
+  .log-box .err  { color: var(--red); }
+  .log-box .info { color: var(--text); }
+  .log-box .dim  { color: var(--muted); }
+
+  /* COMMANDS */
+  .cmd-list { display: flex; flex-direction: column; gap: 10px; }
+  .cmd-item { background: #0d1117; border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+  .cmd-item .desc { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+  .cmd-item code { font-family: monospace; font-size: 12px; color: var(--orange); }
+
+  /* FEATURE TABLE */
+  .feat-group { font-size: 11px; font-weight: 700; color: var(--purple); text-transform: uppercase; background: #1c1a2e; }
+  .feat-group td { padding: 6px 12px; }
+  .role-buy { color: var(--green); font-weight: 600; }
+  .role-sell { color: var(--red); font-weight: 600; }
+  .role-both { color: var(--accent); font-weight: 600; }
+
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 768px) { .two-col { grid-template-columns: 1fr; } }
+
+  /* PIPELINE STEPS */
+  .pipeline-step { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .pipeline-step:last-child { border-bottom: none; }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: #000; font-weight: 700; font-size: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .step-num.green { background: var(--green); }
+  .step-num.yellow { background: var(--yellow); }
+  .step-num.red { background: var(--red); }
+  .step-num.purple { background: var(--purple); }
+  .step-body { flex: 1; }
+  .step-body strong { display: block; margin-bottom: 3px; font-size: 13px; }
+  .step-body p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  /* HEALTH */
+  .health-banner { border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px; font-size: 15px; font-weight: 700; }
+  .health-banner.healthy { background: #1a3a2a; border: 1px solid var(--green); color: var(--green); }
+  .health-banner.warning { background: #3a2a0a; border: 1px solid var(--yellow); color: var(--yellow); }
+  .health-banner.critical { background: #3a1a1a; border: 1px solid var(--red); color: var(--red); }
+  .health-banner.unknown { background: #21262d; border: 1px solid var(--border); color: var(--muted); }
+  .issue-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .issue-row:last-child { border-bottom: none; }
+  .issue-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+  .issue-msg { font-size: 13px; line-height: 1.5; }
+  .issue-msg small { color: var(--muted); font-size: 11px; display: block; margin-top: 2px; }
+  .refresh-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-size: 13px; cursor: pointer; text-decoration: none; transition: border-color .15s; }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .no-data-note { color: var(--muted); font-size: 13px; line-height: 1.6; }
+
+  .blink { animation: blink 1.2s step-start infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+</style>
+</head>
+<body>
+
+<!-- ── No-activity alert banner (shown when bot state is stale >5min) ── -->
+<div id="stale-alert" style="background:#3a1a1a;border-bottom:2px solid var(--red);padding:10px 24px;font-size:13px;color:var(--red);align-items:center;gap:10px;position:sticky;top:0;z-index:200">
+  <span style="font-size:18px;animation:pulse 1.5s infinite">🔴</span>
+  <span id="stale-alert-msg">⚠️ No bot activity detected — bot may have stopped.</span>
+  <span id="stale-alert-age" style="margin-left:8px;color:#ff8080;font-size:12px"></span>
+</div>
+<style>
+  #stale-alert { display: none; }
+  #stale-alert.visible { display: flex; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+</style>
+
+<nav>
+  <h1>🤖 SimpleBot</h1>
+  <div class="nav-tab active" onclick="show('status',this)">📊 Status</div>
+  <div class="nav-tab" onclick="show('actions',this);refreshActions()">⚡ Actions</div>
+  <div class="nav-tab" onclick="show('health',this)">🏥 Health</div>
+  <div class="nav-tab" onclick="show('hld',this)">🗺 HLD</div>
+  <div class="nav-tab" onclick="show('flow',this)">🔄 Detailed Flow</div>
+  <div class="nav-tab" onclick="show('buy',this)">📈 Buy Model</div>
+  <div class="nav-tab" onclick="show('sell',this)">📉 Sell Model</div>
+  <div class="nav-tab" onclick="show('mldata',this);refreshMlSummary();_startMlHealthRefresh()">🗄 ML Data</div>
+  <div class="nav-tab" onclick="show('tokens',this);loadTokensTab()">🪙 Tokens</div>
+  <div class="nav-tab" onclick="show('logs',this)">📋 Logs &amp; Commands</div>
+  <div class="nav-tab" onclick="show('admin',this);initAdmin()">🔧 Admin</div>
+  <div class="nav-tab" onclick="show('deploy',this)">🚀 Deploy</div>
+  <div class="nav-tab" onclick="show('mlday',this);refreshMlDaily()">📅 ML Daily</div>
+  <div class="nav-tab" onclick="show('chat',this);initChat()">💬 Ask Bot</div>
+  <div class="risk-wrap">
+    <span class="risk-label">Risk:</span>
+    <button class="risk-btn" id="risk-low"    onclick="setRiskMode('LOW')"    title="Conservative — strict floors, small trades, fewer DCAs">🟢 LOW</button>
+    <button class="risk-btn" id="risk-medium" onclick="setRiskMode('MEDIUM')" title="Balanced — default settings">🟡 MED</button>
+    <button class="risk-btn" id="risk-high"   onclick="setRiskMode('HIGH')"   title="Aggressive — looser floors, bigger trades, more DCAs">🔴 HIGH</button>
+    <span id="risk-confirmed" style="font-size:10px;color:var(--muted);margin-left:4px" title="Mode confirmed running by bot"></span>
+  </div>
+  <button id="ml-dump-btn" class="risk-btn" onclick="downloadMlDump()" title="Generate ml_data_dump.txt and download it" style="margin-left:8px;margin-right:4px">📊 ML Dump</button>
+  <span style="margin-left:12px;display:flex;align-items:center;gap:6px">
+    <span style="font-size:11px;color:var(--muted);font-weight:600">MODEL ONLY:</span>
+    <button id="model-only-btn" onclick="toggleModelOnly()"
+      title="ML models are sole buy/sell decision-maker. Activates when accuracy ≥ threshold."
+      style="font-size:11px;padding:3px 10px;border-radius:5px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--text)">⚪ OFF</button>
+    <input id="model-only-acc" type="number" min="0" max="100" step="1" value="40"
+      title="Min accuracy % to activate model-only mode"
+      style="width:52px;font-size:11px;padding:2px 4px;border-radius:4px;border:1px solid var(--border);background:var(--card);color:var(--text);text-align:center"
+      onchange="setModelOnlyAcc(this.value)">
+    <span style="font-size:10px;color:var(--muted)">% acc</span>
+    <span id="model-only-status" style="font-size:10px;margin-left:4px;padding:2px 7px;border-radius:10px;font-weight:600;display:none"></span>
+  </span>
+  <!-- 3-Model toggles -->
+  <span style="margin-left:16px;display:flex;align-items:center;gap:6px;border-left:1px solid var(--border);padding-left:14px">
+    <span style="font-size:11px;color:var(--muted);font-weight:600">MODELS:</span>
+    <span style="font-size:10px;color:var(--muted)">PriceRise</span>
+    <span style="font-size:10px;padding:2px 7px;border-radius:10px;background:#1a7a3a;color:#fff;font-weight:600">🟢 ON</span>
+    <span style="font-size:10px;color:var(--muted);margin-left:4px">Experience</span>
+    <button id="exp-model-btn" onclick="toggleExpModel()"
+      title="ExperienceModel — per-symbol win history. Disabled = excluded from voting."
+      style="font-size:11px;padding:3px 10px;border-radius:5px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--text)">⚪ OFF</button>
+    <span style="font-size:10px;color:var(--muted);margin-left:4px">Rule</span>
+    <button id="rule-model-btn" onclick="toggleRuleModel()"
+      title="RuleModel — global market conditions. Disabled = excluded from voting."
+      style="font-size:11px;padding:3px 10px;border-radius:5px;border:1px solid var(--border);background:var(--card);cursor:pointer;color:var(--text)">⚪ OFF</button>
+  </span>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 1 — STATUS                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-status" class="panel active">
+
+  <div class="status-grid" style="margin-bottom:20px">
+    <div class="stat-card">
+      <div class="label">Bot Version</div>
+      <div class="value accent" id="badge-version">—</div>
+      <div class="sub" id="badge-version-sub" style="color:var(--muted)">loading…</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Primary Exchange</div>
+      <div class="value accent">Binance.US</div>
+      <div class="sub">Read + Spot Trading only</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Signal Sources</div>
+      <div class="value purple">3</div>
+      <div class="sub">Binance · Gemini · Kraken</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Cron Retraining</div>
+      <div class="value yellow">Every 2 days</div>
+      <div class="sub">1am label → 2am train</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Health Check</div>
+      <div class="value green">Every 30 min</div>
+      <div class="sub">check_bot_health.py cron</div>
+    </div>
+  </div>
+
+  <!-- ── DOWNLOADS ── -->
+  <div class="card" style="margin-bottom:20px">
+    <h2>⬇️ Downloads</h2>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+      <a href="/download/log"     class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px">📄 trades.log</a>
+      <a href="/download/journal" class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px">📒 journal.jsonl</a>
+      <a href="/download/state"   class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px">📊 bot_state.json</a>
+      <a href="/download/persist" class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px">💾 bot_persist.json</a>
+      <a href="/download/mldata"  class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px">🤖 ml_training_data.jsonl</a>
+      <a href="/download/all"     class="refresh-btn" style="text-decoration:none;padding:7px 14px;font-size:12px;background:var(--accent);color:#000">📦 Download ALL (ZIP)</a>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <span style="font-size:12px;color:var(--muted)">📂 Last N log files:</span>
+      <input id="log-n-input" type="number" min="1" max="100" value="2"
+             style="width:60px;padding:5px 8px;font-size:12px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--text)">
+      <button onclick="downloadNLogs()" class="refresh-btn" style="font-size:12px;padding:7px 14px">⬇️ Download Logs ZIP</button>
+      <span style="font-size:11px;color:var(--muted)">(current + rotated files, newest first)</span>
+    </div>
+  </div>
+  <script>
+  function downloadNLogs() {
+    var n = parseInt(document.getElementById('log-n-input').value, 10);
+    if (isNaN(n) || n < 1) n = 2;
+    window.location.href = '/download/logs?n=' + n;
+  }
+  </script>
+
+  <!-- ── LIVE POSITIONS ── -->
+  <div class="card" style="margin-bottom:20px">
+    <h2>📦 Open Positions <span id="pos-updated" style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px"></span>
+      <button onclick="loadPositions()" class="refresh-btn" style="margin-left:auto;font-size:11px;padding:4px 10px">⟳ Refresh</button>
+    </h2>
+    <div id="pos-cash-row" style="margin-bottom:8px;font-size:13px;color:var(--muted)">Loading...</div>
+    <div id="pos-watcher-row" style="margin-bottom:12px;font-size:12px;color:var(--muted)"></div>
+    <div style="overflow-x:auto">
+    <table id="pos-table">
+      <thead><tr>
+        <th>Token</th>
+        <th>Avg Buy</th>
+        <th>Qty</th>
+        <th>Value</th>
+        <th>Gain $</th>
+        <th>Gain %</th>
+        <th>Target</th>
+        <th>DCA#</th>
+        <th>Age</th>
+        <th>Status</th>
+        <th>Action</th>
+      </tr></thead>
+      <tbody id="pos-tbody"><tr><td colspan="11" style="color:var(--muted);text-align:center;padding:20px">Loading positions...</td></tr></tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>🧠 Model Status per Token</h2>
+      <table>
+        <thead><tr><th>Token</th><th>Model Type</th><th>Status</th><th>Action if Missing</th></tr></thead>
+        <tbody>
+          <tr><td>XLM</td><td><span class="badge purple">Bootstrap DT</span></td><td><span class="badge yellow">Day-1 mode</span></td><td>Auto-trains on startup</td></tr>
+          <tr><td>XRP</td><td><span class="badge blue">Ensemble</span></td><td><span class="badge green">Active</span></td><td>—</td></tr>
+          <tr><td>HBAR</td><td><span class="badge blue">Ensemble</span></td><td><span class="badge green">Active</span></td><td>—</td></tr>
+          <tr><td>DOGE</td><td><span class="badge blue">Ensemble</span></td><td><span class="badge green">Active</span></td><td>—</td></tr>
+          <tr><td>ADA</td><td><span class="badge blue">Ensemble</span></td><td><span class="badge green">Active</span></td><td>—</td></tr>
+          <tr><td>SOL</td><td><span class="badge blue">Ensemble</span></td><td><span class="badge green">Active</span></td><td>—</td></tr>
+          <tr><td>ATOM / LTC / RENDER</td><td><span class="badge purple">Bootstrap DT</span></td><td><span class="badge yellow">Growing</span></td><td>Ensemble trains after 50 trades</td></tr>
+          <tr><td>BTC / ETH</td><td>—</td><td><span class="badge gray">Analysis only</span></td><td>Market context, not traded</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🛡 Safety Rules (always active)</h2>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>Never sell at a loss</strong><p>Sell only when in profit — unless crash stop-loss fires and daily profit buffer exists</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>BTC crash gate</strong><p>If BTC drops &gt;5% in 20 candles → pause all buys for all tokens</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>RSI gate</strong><p>Don't buy when RSI &gt; 65 (overbought) or &lt; 5 (data anomaly)</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>Microstructure gate</strong><p>If order book + trade flow + cross-exchange all bearish → block ML BUY</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>Dust recovery guard (v4.3.1)</strong><p>Only cleans truly tiny positions (notional &lt; 2× min order). Normal positions never touched by dust logic.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── DAILY SUMMARY ── -->
+  <div class="card" style="margin-bottom:20px">
+    <h2>📅 Daily P&L — Last 5 Days
+      <button onclick="loadDailySummary()" class="refresh-btn" style="margin-left:auto;font-size:11px;padding:4px 10px">⟳</button>
+    </h2>
+    <div style="overflow-x:auto">
+    <table id="daily-table">
+      <thead><tr>
+        <th>Date</th>
+        <th>Buys</th>
+        <th>Sells</th>
+        <th>Gross P&L</th>
+        <th>Fees</th>
+        <th>Net P&L</th>
+        <th>Win %</th>
+      </tr></thead>
+      <tbody id="daily-tbody"><tr><td colspan="7" style="color:var(--muted);text-align:center;padding:16px">Loading…</td></tr></tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- ── LIVE LOG ── -->
+  <div class="card" style="margin-bottom:20px">
+    <h2>📡 Live Actions &amp; Log
+      <span id="log-age" style="font-size:11px;color:var(--muted);font-weight:400;margin-left:8px"></span>
+      <label style="margin-left:auto;font-size:11px;color:var(--muted);display:flex;align-items:center;gap:6px;cursor:pointer">
+        <input type="checkbox" id="log-autoscroll" checked style="cursor:pointer"> auto-scroll
+      </label>
+    </h2>
+    <div id="live-actions-strip" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:28px"></div>
+    <div id="live-log" style="
+      font-family:'SF Mono','Fira Code',monospace;font-size:11.5px;line-height:1.7;
+      background:#0a0c14;border:1px solid var(--border);border-radius:6px;
+      padding:10px 14px;height:300px;overflow-y:auto;white-space:pre-wrap;word-break:break-all;
+    ">Loading…</div>
+  </div>
+
+  <div class="card">
+    <h2>📂 Key File Locations</h2>
+    <table>
+      <thead><tr><th>What</th><th>Path</th></tr></thead>
+      <tbody>
+        <tr><td>Live trade log</td><td><code>~/Documents/bot/datastore/trades/trades.log</code></td></tr>
+        <tr><td>Trade history CSV</td><td><code>~/Documents/bot/datastore/trades/trades_export.csv</code></td></tr>
+        <tr><td>Ensemble models</td><td><code>~/Documents/bot/datastore/models/market/{SYM}_model.pkl</code></td></tr>
+        <tr><td>Bootstrap DT models</td><td><code>~/Documents/bot/datastore/models/market/{SYM}_bootstrap.pkl</code></td></tr>
+        <tr><td>Hold model</td><td><code>~/Documents/bot/datastore/models/hold/hold_model.pkl</code></td></tr>
+        <tr><td>Training data</td><td><code>~/Documents/bot/datastore/training/</code></td></tr>
+        <tr><td>Health report (JS)</td><td><code>~/Documents/bot/health_data.js</code></td></tr>
+        <tr><td>Health history log</td><td><code>~/Documents/bot/datastore/health/health.log</code></td></tr>
+        <tr><td>Cron train log</td><td><code>~/Documents/bot/train.log</code></td></tr>
+        <tr><td>Manual override</td><td><code>~/Documents/bot/manual_override.txt</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 2 — ACTIONS                                     -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-actions" class="panel">
+  <div class="card">
+    <h2>⚡ All Bot Decisions
+      <span id="actions-count" style="font-size:11px;font-weight:400;color:var(--muted);margin-left:8px"></span>
+      <span style="flex:1"></span>
+      <button onclick="refreshActions()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:11px">↻ Refresh</button>
+    </h2>
+    <!-- Filter bar -->
+    <div id="actions-filters" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px">
+      <button class="act-filter act-filter-active" data-f="ALL"  onclick="setActionsFilter('ALL',this)"  style="background:#1a3a2a;color:var(--green);border:1px solid #3fb95044;border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px;font-weight:600">All</button>
+      <button class="act-filter" data-f="BUY"  onclick="setActionsFilter('BUY',this)"  style="background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px">✅ BUY</button>
+      <button class="act-filter" data-f="SELL" onclick="setActionsFilter('SELL',this)" style="background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px">💰 SELL</button>
+      <button class="act-filter" data-f="HOLD" onclick="setActionsFilter('HOLD',this)" style="background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px">⏳ HOLD</button>
+      <button class="act-filter" data-f="SKIP" onclick="setActionsFilter('SKIP',this)" style="background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px">🚫 SKIP</button>
+      <button class="act-filter" data-f="DCA"  onclick="setActionsFilter('DCA',this)"  style="background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px">➕ DCA</button>
+    </div>
+    <!-- Table -->
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Decision</th>
+            <th>Token</th>
+            <th>Price</th>
+            <th>Reason</th>
+            <th>Log ID</th>
+          </tr>
+        </thead>
+        <tbody id="actions-tbody">
+          <tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">Loading actions…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 3 — HEALTH                                      -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-health" class="panel">
+  <div id="health-content"></div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 3 — HLD                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-hld" class="panel">
+  <div class="card">
+    <h2>🗺 High-Level Architecture</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">How all the pieces connect — exchanges, models, signals, data store, and cron.</p>
+  </div>
+
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+graph TB
+    subgraph EXCHANGES["📡 Exchanges"]
+        BN["Binance.US<br/>BUY + SELL<br/>Primary"]
+        GM["Gemini<br/>Signal source<br/>Public + Auth"]
+        KR["Kraken<br/>Signal source<br/>Public only"]
+    end
+
+    subgraph SIGNALS["🔭 Signal Layer"]
+        AGG["Cross-Exchange<br/>Aggregator<br/>2-of-3 vote · 60s cache"]
+        OB["Order Book<br/>bid/ask imbalance"]
+        TF["Trade Flow<br/>taker buy ratio"]
+        FG["Fear and Greed<br/>Index"]
+    end
+
+    subgraph MODELS["🧠 Model Layer"]
+        ENS["Ensemble Model<br/>XGBoost + RF + GB<br/>majority vote"]
+        DT["Bootstrap DT<br/>DecisionTree<br/>day-1 fallback"]
+        HM["Hold Model<br/>DT / XGBoost<br/>when to sell"]
+    end
+
+    subgraph BOT["🤖 SimpleBot Core"]
+        SB["should_buy<br/>ML decision + gates"]
+        SS["should_sell<br/>profit + hold model"]
+        LOOP["Main Loop<br/>every 60s per token"]
+    end
+
+    subgraph DATASTORE["🗄 Datastore"]
+        TL["trades.log"]
+        TC["trades_export.csv"]
+        MP["models/"]
+        TR["training/"]
+        HJ["health_data.js"]
+    end
+
+    subgraph CRON["⏰ Cron"]
+        LT["label_trades.py<br/>1am every 2 days"]
+        WT["weekly_train.py<br/>2am every 2 days"]
+        HC["check_bot_health.py<br/>every 30 min"]
+    end
+
+    BN -->|"price · candles · order book"| SIGNALS
+    GM -->|"price · order book · trades"| AGG
+    KR -->|"price · order book · trades"| AGG
+    AGG --> SB
+    OB --> SB
+    TF --> SB
+    FG --> SB
+
+    ENS -->|"BUY / HOLD / SELL"| SB
+    DT  -->|"BUY / HOLD / SELL<br/>if no ensemble"| SB
+    HM  -->|"hold score"| SS
+
+    SB --> LOOP
+    SS --> LOOP
+    LOOP -->|"place order"| BN
+    LOOP --> TL
+    LOOP --> TC
+
+    TC --> LT
+    LT --> TR
+    TR --> WT
+    WT --> MP
+    MP --> ENS
+
+    TL -->|"scan"| HC
+    HC --> HJ
+
+    style BN fill:#1a3a1a,stroke:#3fb950
+    style GM fill:#1a2a3a,stroke:#58a6ff
+    style KR fill:#2a1a3a,stroke:#bc8cff
+    style ENS fill:#0d2a4a,stroke:#58a6ff
+    style DT fill:#1a2a0d,stroke:#3fb950
+    style HM fill:#2a1a0d,stroke:#ffa657
+    style LOOP fill:#161b22,stroke:#30363d
+    style HC fill:#2a1a0d,stroke:#d29922
+    style HJ fill:#1a1a2a,stroke:#bc8cff
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Component Summary</h2>
+    <table>
+      <thead><tr><th>Component</th><th>What it does</th><th>When active</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Binance.US</strong></td><td>Place buy/sell orders, get prices + candles</td><td>Every cycle (60s)</td></tr>
+        <tr><td><strong>Gemini</strong></td><td>Order book + trade flow for cross-exchange signal</td><td>Every cycle</td></tr>
+        <tr><td><strong>Kraken</strong></td><td>Price + order book for signal (no account needed)</td><td>Every cycle</td></tr>
+        <tr><td><strong>Aggregator</strong></td><td>Combines Gemini + Kraken via 2-of-3 vote, 60s cache</td><td>Every buy check</td></tr>
+        <tr><td><strong>Ensemble Model</strong></td><td>XGB+RF+GB trained on historical candles + trade outcomes</td><td>When trained</td></tr>
+        <tr><td><strong>Bootstrap DT</strong></td><td>DecisionTree trained from live candles on startup</td><td>When no ensemble</td></tr>
+        <tr><td><strong>Hold Model</strong></td><td>Decides whether to hold longer or sell now</td><td>Every sell check</td></tr>
+        <tr><td><strong>label_trades.py</strong></td><td>Labels past trades WIN/LOSS → training data</td><td>1am every 2 days</td></tr>
+        <tr><td><strong>weekly_train.py</strong></td><td>Retrains ensemble on fresh labeled data</td><td>2am every 2 days</td></tr>
+        <tr><td><strong>check_bot_health.py</strong></td><td>Scans logs for issues, writes health_data.js</td><td>Every 30 min</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 4 — DETAILED FLOW                               -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-flow" class="panel">
+  <div class="card">
+    <h2>🔄 Main Bot Loop — Detailed Flow</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">Every 60 seconds, for each token in the portfolio.</p>
+  </div>
+
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    START(["⏱ 60s tick"]) --> PRICE["Get price from Binance.US"]
+    PRICE --> BTCCHK{"BTC crash?<br/>drop &gt;5% in 20 bars"}
+    BTCCHK -->|YES| PAUSE["⏸ Pause all buys<br/>log BTC_CRASH"]
+    BTCCHK -->|NO| HOLDING{"Currently<br/>holding?"}
+    PAUSE --> SELLCHK
+
+    HOLDING -->|YES| SELLCHK["🔴 should_sell?"]
+    HOLDING -->|NO| BUYCHK["🟢 should_buy?"]
+
+    SELLCHK --> PROFIT{"In profit?"}
+    PROFIT -->|NO| SLCHK{"Stop-loss?<br/>drop &gt;4%"}
+    PROFIT -->|YES| HOLDM["Hold model score"]
+    SLCHK -->|"YES + daily buffer"| SELL["Execute SELL<br/>log STOP_LOSS"]
+    SLCHK -->|NO| WAIT["Hold position<br/>check next tick"]
+    HOLDM -->|"score &lt;45"| RULESL["TP hit or timeout?"]
+    HOLDM -->|"score &gt;=45"| MOMCHK{"BTC/ETH surging?<br/>&gt;4% in 20 bars"}
+    RULESL -->|YES| SELL
+    RULESL -->|NO| WAIT
+    MOMCHK -->|YES| MOMHOLD["⏳ Momentum hold<br/>wait 3.5% target"]
+    MOMCHK -->|NO| WAIT
+    MOMHOLD --> SELL
+
+    BUYCHK --> RSIG{"RSI gate<br/>5 &lt; RSI &lt; 65?"}
+    RSIG -->|NO| SKIP["Skip — overbought<br/>or anomaly"]
+    RSIG -->|YES| MLCHK{"Ensemble<br/>model exists?"}
+    MLCHK -->|YES| MLPRED["Ensemble predict<br/>XGB + RF + GB vote"]
+    MLCHK -->|NO| DTPRED["Bootstrap DT<br/>predict"]
+    MLPRED --> MLVOTE{"Result?"}
+    DTPRED --> DTVOTE{"Result?"}
+    MLVOTE -->|"HOLD or SELL"| SKIP
+    MLVOTE -->|"BUY conf≥0.50"| GATES
+    DTVOTE -->|"HOLD or SELL"| SKIP
+    DTVOTE -->|"BUY conf≥0.55"| GATES
+
+    GATES["Microstructure gates"]
+    GATES --> MBEARG{"micro_bearish?<br/>ob&lt;0.40 AND flow&lt;0.40<br/>AND cx=bearish"}
+    MBEARG -->|YES| BLOCK["🚫 Block buy<br/>log MICRO_BLOCK"]
+    MBEARG -->|NO| MBULLG{"micro_bullish?<br/>ob&gt;0.60 AND flow&gt;0.60"}
+    MBULLG -->|YES| LOWSIG["Lower SIG threshold<br/>50 to 40"]
+    MBULLG -->|NO| SIGG
+    LOWSIG --> SIGG{"SIG score<br/>≥ threshold?"}
+    SIGG -->|NO| SKIP
+    SIGG -->|YES| BUY["💰 Execute BUY<br/>log to trades.log"]
+    BUY --> LOG["Log decision data<br/>for future training"]
+
+    style SELL fill:#3a1a1a,stroke:#f85149
+    style BUY fill:#1a3a1a,stroke:#3fb950
+    style BLOCK fill:#3a1a1a,stroke:#f85149
+    style SKIP fill:#21262d,stroke:#30363d
+    style PAUSE fill:#3a2a0a,stroke:#d29922
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 5 — BUY MODEL                                   -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-buy" class="panel">
+
+  <div class="card">
+    <h2>📈 How a BUY Decision is Made</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">From raw price data to a buy order — every step, every check.</p>
+  </div>
+
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart LR
+    subgraph INPUT["📥 Input Data"]
+        C1["1h Candles<br/>last 60"]
+        C2["Order Book<br/>depth=20"]
+        C3["Trade Flow<br/>5min window"]
+        C4["Gemini + Kraken<br/>prices + OB + flow"]
+    end
+
+    subgraph FEATURES["🔧 Feature Engineering — 19 features"]
+        F1["RSI · StochRSI"]
+        F2["MACD · Signal · Hist"]
+        F3["EMA Cross<br/>EMA9-EMA21 / price"]
+        F4["Bollinger Band pos"]
+        F5["ATR pct"]
+        F6["Vol ratio · Vol trend"]
+        F7["Momentum<br/>1h · 3h · 6h · 12h"]
+        F8["Dist from 24h high/low"]
+        F9["Body · Upper/Lower wick"]
+    end
+
+    subgraph MODEL["🧠 Model"]
+        M1{"Ensemble<br/>available?"}
+        M2["XGBoost<br/>predict"]
+        M3["RandomForest<br/>predict"]
+        M4["GradientBoosting<br/>predict"]
+        M5["Majority vote<br/>2-of-3<br/>XGB tiebreaker"]
+        M6["Bootstrap DT<br/>predict"]
+    end
+
+    subgraph GATES["🛡 Gates"]
+        G1{"RSI 5–65?"}
+        G2{"conf OK?<br/>ens≥0.50 dt≥0.55"}
+        G3{"micro_bearish?<br/>ob+flow+cx all bearish"}
+        G4{"SIG score<br/>≥ threshold?"}
+    end
+
+    subgraph OUT["📤 Output"]
+        O1["🚫 SKIP"]
+        O2["💰 BUY ORDER<br/>Binance.US"]
+    end
+
+    C1 --> FEATURES
+    C2 --> G3
+    C3 --> G3
+    C4 --> G3
+
+    FEATURES --> G1
+    G1 -->|FAIL| O1
+    G1 -->|PASS| M1
+    M1 -->|YES| M2
+    M1 -->|YES| M3
+    M1 -->|YES| M4
+    M2 --> M5
+    M3 --> M5
+    M4 --> M5
+    M1 -->|NO| M6
+    M5 --> G2
+    M6 --> G2
+    G2 -->|FAIL| O1
+    G2 -->|PASS| G3
+    G3 -->|bearish| O1
+    G3 -->|OK| G4
+    G4 -->|FAIL| O1
+    G4 -->|PASS| O2
+
+    style O2 fill:#1a3a1a,stroke:#3fb950
+    style O1 fill:#21262d,stroke:#30363d
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔧 All 19 Features — Buy Relevance</h2>
+    <table>
+      <thead><tr><th>Feature</th><th>How it's computed</th><th>Buy signal when...</th><th>Role</th></tr></thead>
+      <tbody>
+        <tr class="feat-group"><td colspan="4">MOMENTUM / TREND</td></tr>
+        <tr><td>rsi</td><td>Wilder RSI-14 on close</td><td>30–50 (oversold but recovering)</td><td class="role-buy">Buy gate</td></tr>
+        <tr><td>stoch_rsi</td><td>(RSI − min) / (max − min) over 14 bars</td><td>&lt; 0.3 (oversold)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>macd</td><td>EMA12 − EMA26</td><td>Crossing above 0</td><td class="role-both">Both</td></tr>
+        <tr><td>macd_signal</td><td>EMA9 of MACD line</td><td>MACD &gt; signal</td><td class="role-both">Both</td></tr>
+        <tr><td>macd_hist</td><td>MACD − signal line</td><td>Rising histogram</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>ema_cross</td><td>(EMA9 − EMA21) / close</td><td>&gt; 0 (short EMA above long)</td><td class="role-both">Both</td></tr>
+        <tr class="feat-group"><td colspan="4">VOLATILITY / BAND</td></tr>
+        <tr><td>bb_pos</td><td>(close − lower BB) / (upper − lower)</td><td>&lt; 0.2 (near lower band)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>atr_pct</td><td>ATR-14 / close × 100</td><td>Moderate (enough room to move)</td><td class="role-both">Both</td></tr>
+        <tr class="feat-group"><td colspan="4">VOLUME</td></tr>
+        <tr><td>vol_ratio</td><td>volume / 20-bar average</td><td>&gt; 1.5 (above avg volume)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>vol_trend</td><td>EMA5 vol / EMA20 vol</td><td>&gt; 1.0 (volume increasing)</td><td class="role-buy">Buy signal</td></tr>
+        <tr class="feat-group"><td colspan="4">PRICE MOMENTUM</td></tr>
+        <tr><td>mom_1</td><td>% change last 1h</td><td>−1% to +0.5% (dip but stabilising)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>mom_3</td><td>% change last 3h</td><td>−2% to +1%</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>mom_6</td><td>% change last 6h</td><td>−3% to 0%</td><td class="role-both">Both</td></tr>
+        <tr><td>mom_12</td><td>% change last 12h</td><td>Mild negative (dip buy)</td><td class="role-both">Both</td></tr>
+        <tr class="feat-group"><td colspan="4">POSITION / SHAPE</td></tr>
+        <tr><td>dist_high</td><td>(24h high − close) / close</td><td>&gt; 2% (below recent high)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>dist_low</td><td>(close − 24h low) / close</td><td>&lt; 1% (near recent low)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>body_size</td><td>|close − open| / close</td><td>Small body (indecision → reversal)</td><td class="role-buy">Buy signal</td></tr>
+        <tr><td>upper_wick</td><td>(high − max(close,open)) / range</td><td>Small upper wick</td><td class="role-both">Both</td></tr>
+        <tr><td>lower_wick</td><td>(min(close,open) − low) / range</td><td>Large lower wick (rejection of low)</td><td class="role-buy">Buy signal</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>🧠 Ensemble Model (primary)</h2>
+      <div class="pipeline-step">
+        <div class="step-num">1</div>
+        <div class="step-body"><strong>XGBoost</strong><p>Gradient boosted trees. Fastest at capturing non-linear patterns. Tiebreaker in split votes.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">2</div>
+        <div class="step-body"><strong>Random Forest</strong><p>100 trees, each sees random feature subset. Resistant to overfitting. Adds diversity.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num">3</div>
+        <div class="step-body"><strong>Gradient Boosting</strong><p>Sklearn GBC. Slower but catches different patterns than XGB.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>2-of-3 majority vote</strong><p>All three vote BUY/HOLD/SELL. Winner needs ≥ 2 votes. Confidence = votes for winner ÷ 3. Must be ≥ 0.50 to act.</p></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🌳 Bootstrap DT (day-1 fallback)</h2>
+      <div class="pipeline-step">
+        <div class="step-num purple">1</div>
+        <div class="step-body"><strong>Trains on startup</strong><p>Fetches 90 days of 1h candles from Kraken (public API). No account needed.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num purple">2</div>
+        <div class="step-body"><strong>Auto-labels candles</strong><p>If price rises ≥ buy_thr% in next 6 bars → BUY label. If drops ≥ sell_thr% → SELL. Else HOLD.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num purple">3</div>
+        <div class="step-body"><strong>DecisionTree (depth 8)</strong><p>class_weight=balanced, min_leaf=10. Fit takes ~2s. Valid for 7 days before retraining.</p></div>
+      </div>
+      <div class="pipeline-step">
+        <div class="step-num green">✓</div>
+        <div class="step-body"><strong>Same interface as ensemble</strong><p>Returns BUY/HOLD/SELL + confidence. Confidence threshold: 0.55 (higher than ensemble's 0.50).</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 6 — SELL MODEL                                  -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-sell" class="panel">
+
+  <div class="card">
+    <h2>📉 How a SELL Decision is Made</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:16px;">The bot never sells at a loss unless a crash stop-loss fires and a daily profit buffer exists.</p>
+  </div>
+
+  <div class="mermaid-wrap">
+    <div class="mermaid">
+flowchart TD
+    START(["Position open"]) --> PROFCHK{"In profit?<br/>current &gt; buy_price + fee"}
+
+    PROFCHK -->|NO| SLCHK{"Stop-loss:<br/>drop &gt;4% from buy?"}
+    SLCHK -->|NO| HOLD["⏳ Hold — wait"]
+    SLCHK -->|YES| BUFCHK{"Daily profit<br/>buffer exists?"}
+    BUFCHK -->|NO| HOLD
+    BUFCHK -->|YES| STOPLOSS["🔴 SELL — STOP LOSS<br/>protect daily gains"]
+
+    PROFCHK -->|YES| TIMEOUT{"Held &gt; 72h?"}
+    TIMEOUT -->|YES| FORCESELL["🔴 SELL — TIMEOUT<br/>free capital"]
+    TIMEOUT -->|NO| TPCHK{"Take profit:<br/>gain ≥ sell_pct%?"}
+
+    TPCHK -->|NO| HOLDM["Hold model score<br/>DT or XGBoost"]
+    TPCHK -->|YES| MOMCHK{"BTC/ETH surge?<br/>&gt;4% in 20 bars"}
+
+    MOMCHK -->|YES| MOMHOLD["⏳ Momentum hold<br/>wait max 5min<br/>for 3.5% target"]
+    MOMCHK -->|NO| TPSELL["🔴 SELL — TAKE PROFIT ✅"]
+
+    HOLDM --> HOLDCHK{"Hold score &gt;= 45?"}
+    HOLDCHK -->|"YES — strong hold"| HOLD
+    HOLDCHK -->|NO| RSELL{"Rule signal<br/>says sell?"}
+    RSELL -->|YES| TPSELL
+    RSELL -->|NO| HOLD
+
+    MOMHOLD --> TARGET{"Hit 3.5%?"}
+    TARGET -->|YES| TPSELL
+    TARGET -->|"NO after 5min"| TPSELL
+
+    style TPSELL fill:#1a3a1a,stroke:#3fb950
+    style STOPLOSS fill:#3a1a1a,stroke:#f85149
+    style FORCESELL fill:#3a2a0a,stroke:#d29922
+    style HOLD fill:#21262d,stroke:#30363d
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="card">
+      <h2>📊 Sell Triggers — Summary</h2>
+      <table>
+        <thead><tr><th>Trigger</th><th>Condition</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge green">TAKE PROFIT</span></td><td>gain ≥ sell_pct% (per token)</td><td>Primary exit. 2–5% depending on token.</td></tr>
+          <tr><td><span class="badge red">STOP LOSS</span></td><td>drop &gt; 4% AND daily buffer</td><td>Only fires if today already has wins.</td></tr>
+          <tr><td><span class="badge yellow">TIMEOUT</span></td><td>held &gt; 72 hours</td><td>Frees capital from stale positions.</td></tr>
+          <tr><td><span class="badge blue">HOLD MODEL</span></td><td>score &lt; 45 + rule signal</td><td>ML says stop holding → sell.</td></tr>
+          <tr><td><span class="badge purple">MOMENTUM</span></td><td>BTC/ETH surge + in profit</td><td>Wait 5min for bigger exit target.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>🎯 Per-Token Take Profit Targets</h2>
+      <table>
+        <thead><tr><th>Token</th><th>Take Profit</th><th>Trade Size</th></tr></thead>
+        <tbody>
+          <tr><td>HBAR</td><td>2.0%</td><td>$50</td></tr>
+          <tr><td>THETA</td><td>3.5%</td><td>$50</td></tr>
+          <tr><td>FET</td><td>4.0%</td><td>$50</td></tr>
+          <tr><td>ALGO</td><td>5.0%</td><td>$50</td></tr>
+          <tr><td>UNI / NEAR / ATOM / RENDER</td><td>4.0%</td><td>$40</td></tr>
+          <tr><td>ADA / XLM</td><td>3.0%</td><td>$35</td></tr>
+          <tr><td>SOL</td><td>2.5%</td><td>$35</td></tr>
+          <tr><td>DOGE</td><td>2.0%</td><td>$30</td></tr>
+          <tr><td>DOT / LTC</td><td>3.0%</td><td>$30</td></tr>
+          <tr><td>ICP</td><td>3.5%</td><td>$30</td></tr>
+          <tr><td>XRP</td><td>2.0%</td><td>$20</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🧠 Hold Model — what it is</h2>
+    <p style="color:var(--muted);font-size:12px;margin-bottom:14px;">A separate ML model (hold_model.py) that predicts whether an open position is better held or sold.</p>
+    <table>
+      <thead><tr><th>Input feature</th><th>What it captures</th></tr></thead>
+      <tbody>
+        <tr><td>current gain %</td><td>How much profit is on the table right now</td></tr>
+        <tr><td>RSI at buy vs now</td><td>Has momentum shifted since entry?</td></tr>
+        <tr><td>MACD histogram</td><td>Is the move still running or reversing?</td></tr>
+        <tr><td>volume trend</td><td>Is volume supporting the move?</td></tr>
+        <tr><td>hours held</td><td>Time decay — older positions decay in conviction</td></tr>
+        <tr><td>BTC market state</td><td>Are macro conditions still supportive?</td></tr>
+      </tbody>
+    </table>
+    <p style="color:var(--muted);font-size:12px;margin-top:12px;">Score 0–100. Score ≥ 45 = strong hold signal → overrides rule-based sell. Score &lt; 45 = let rule-based decide.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 7 — ML DATA                                     -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-mldata" class="panel">
+
+  <!-- ══════════════════════════════════════════════════════════
+       ML TRAINING HEALTH card
+       ══════════════════════════════════════════════════════════ -->
+  <div class="card" id="ml-health-card">
+    <h2 style="display:flex;align-items:center;gap:8px">
+      🔬 ML Training Health
+      <span id="ml-health-status-pill" style="font-size:11px;font-weight:400;padding:2px 8px;border-radius:10px;background:var(--muted);color:#fff">loading…</span>
+      <span style="flex:1"></span>
+      <button onclick="refreshMlHealth()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:11px">↻ Refresh</button>
+    </h2>
+
+    <!-- Top row: model ages + DB counts -->
+    <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+
+      <!-- Model ages -->
+      <div style="flex:2;min-width:280px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">Model Files (Mint)</div>
+        <table style="width:100%;font-size:12px;border-collapse:collapse" id="ml-health-models">
+          <thead>
+            <tr style="color:var(--muted);font-size:10px">
+              <th style="text-align:left;padding:2px 6px">File</th>
+              <th style="text-align:right;padding:2px 6px">Age</th>
+              <th style="text-align:right;padding:2px 6px">Updated</th>
+              <th style="text-align:right;padding:2px 6px">KB</th>
+            </tr>
+          </thead>
+          <tbody id="ml-health-models-tbody">
+            <tr><td colspan="4" style="color:var(--muted);padding:8px 6px">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- DB row counts + cron + reload status -->
+      <div style="flex:1;min-width:200px">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px">DB Row Counts</div>
+        <div id="ml-health-dbcounts" style="font-size:13px;line-height:1.9"></div>
+
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 4px">Schedule</div>
+        <div id="ml-health-cron" style="font-family:monospace;font-size:11px;color:var(--fg);word-break:break-all"></div>
+
+        <div style="margin-top:8px" id="ml-health-reload"></div>
+        <div style="margin-top:4px;font-size:11px;color:var(--muted)" id="ml-health-last-train"></div>
+      </div>
+    </div>
+
+    <!-- Train log tail -->
+    <div>
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px">
+        train.log — last 60 lines
+        <span id="ml-health-log-size" style="font-weight:400;margin-left:6px"></span>
+      </div>
+      <pre id="ml-health-log" style="font-size:11px;line-height:1.5;overflow:auto;max-height:260px;background:var(--card-bg, #111);padding:10px;border-radius:6px;border:1px solid var(--border);color:var(--fg);margin:0">Loading…</pre>
+    </div>
+  </div>
+
+  <!-- Summary bar -->
+  <div id="ml-summary-bar" style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px"></div>
+
+  <!-- Summary table -->
+  <div class="card">
+    <h2>🗄 ML Decision Quality — Per Token
+      <span id="ml-summary-count" style="font-size:11px;font-weight:400;color:var(--muted);margin-left:8px"></span>
+      <span style="flex:1"></span>
+      <button onclick="refreshMlSummary()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:4px;padding:3px 10px;cursor:pointer;font-size:11px">↻ Refresh</button>
+    </h2>
+    <div style="overflow-x:auto">
+      <table id="ml-summary-table">
+        <thead>
+          <tr>
+            <th>Token</th>
+            <th colspan="6" style="color:var(--green);text-align:center">BUY quality</th>
+            <th colspan="5" style="color:var(--accent);text-align:center">SELL quality</th>
+            <th colspan="4" style="color:var(--muted);text-align:center">SKIP</th>
+            <th colspan="4" style="color:var(--muted);text-align:center">HOLD</th>
+            <th style="color:var(--red)">⚠️ Missing</th>
+          </tr>
+          <tr style="font-size:10px;color:var(--muted)">
+            <th></th>
+            <th>great</th><th>good</th><th>flat</th><th>loss</th><th>slow</th><th>—</th>
+            <th>great</th><th>correct</th><th>early</th><th>neutral</th><th>—</th>
+            <th>missed</th><th>correct</th><th>neutral</th><th>—</th>
+            <th>correct</th><th>wrong</th><th>neutral</th><th>—</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ml-summary-tbody">
+          <tr><td colspan="21" style="color:var(--muted);text-align:center;padding:24px">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Drilldown -->
+  <div class="card" id="ml-drilldown-card" style="display:none">
+    <h2 id="ml-drilldown-title">Drilldown</h2>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="ml-dtab ml-dtab-active" onclick="loadMlDetail(null,'buy',this)">✅ BUY</button>
+      <button class="ml-dtab" onclick="loadMlDetail(null,'sell',this)">💰 SELL</button>
+      <button class="ml-dtab" onclick="loadMlDetail(null,'skip',this)">🚫 SKIP</button>
+      <button class="ml-dtab" onclick="loadMlDetail(null,'hold',this)">⏳ HOLD</button>
+    </div>
+    <div style="overflow-x:auto">
+      <table>
+        <thead id="ml-detail-head"></thead>
+        <tbody id="ml-detail-tbody">
+          <tr><td colspan="8" style="color:var(--muted);text-align:center;padding:16px">Select a token above</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL 8 — LOGS & COMMANDS                             -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-logs" class="panel">
+  <div class="two-col">
+    <div class="card">
+      <h2>📋 Health Check Commands</h2>
+      <div class="cmd-list">
+        <div class="cmd-item">
+          <div class="desc">Is the bot running?</div>
+          <code>ps aux | grep simplebot</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Run health check manually</div>
+          <code>cd ~/Documents/bot &amp;&amp; python3 check_bot_health.py</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">View health history log</div>
+          <code>tail -50 ~/Documents/bot/datastore/health/health.log</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Watch live decisions (stream)</div>
+          <code>tail -f ~/Documents/bot/datastore/trades/trades.log</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Last 50 log lines</div>
+          <code>tail -50 ~/Documents/bot/datastore/trades/trades.log</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Errors and warnings only</div>
+          <code>grep -i "error\|❌\|WARN" ~/Documents/bot/datastore/trades/trades.log | tail -20</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Check if cron ran (training log)</div>
+          <code>tail -30 ~/Documents/bot/train.log</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">List trained models (ensemble)</div>
+          <code>ls -lh ~/Documents/bot/datastore/models/market/</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Verify all cron jobs installed</div>
+          <code>crontab -l</code>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>⚡ Manual Actions</h2>
+      <div class="cmd-list">
+        <div class="cmd-item">
+          <div class="desc">Start the bot (Binance.US)</div>
+          <code>bash ~/Documents/bot/start_bot.sh</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Start with Gemini</div>
+          <code>bash ~/Documents/bot/start_bot.sh G</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Train bootstrap DT for one token now</div>
+          <code>cd ~/Documents/bot &amp;&amp; python3 bootstrap_model.py XLM</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Train bootstrap DT for all tokens</div>
+          <code>cd ~/Documents/bot &amp;&amp; python3 bootstrap_model.py all</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Train full ensemble for one token</div>
+          <code>cd ~/Documents/bot &amp;&amp; python3 train_model.py XLM</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Run backtest (last 90 days, all tokens)</div>
+          <code>cd ~/Documents/bot &amp;&amp; python3 backtest.py all 90 --html</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Manual SELL override</div>
+          <code>echo "SELL XRP" &gt; ~/Documents/bot/manual_override.txt</code>
+        </div>
+        <div class="cmd-item">
+          <div class="desc">Install / refresh all cron jobs</div>
+          <code>crontab ~/Documents/bot/cron/bot.crontab</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 What Healthy Log Output Looks Like</h2>
+    <div class="log-box">
+      <div class="dim">[09:14:02] 🔄 Cycle 142 ─────────────────────────</div>
+      <div class="info">[09:14:03]   BTC  $67,423  RSI=52  mkt=neutral</div>
+      <div class="info">[09:14:04]   ETH  $3,521   RSI=49  mkt=neutral</div>
+      <div class="ok"> [09:14:05]   🤖 Ensemble XRP: [xgb=BUY, rf=BUY, gb=HOLD] → BUY (2/3 agree)</div>
+      <div class="ok"> [09:14:05]   💰 BUY XRP @ $0.612400 — ml=BUY ob=0.63 flow=0.61 cx=bullish SIG=74</div>
+      <div class="info">[09:14:06]   🤖 Ensemble HBAR: [xgb=HOLD, rf=HOLD, gb=HOLD] → HOLD</div>
+      <div class="info">[09:14:06]     🤖 ML HOLD HBAR — skipping buy (ml=HOLD BTC=neutral)</div>
+      <div class="ok"> [09:14:07]   🌳 Bootstrap DT XLM: BUY (conf=0.61)</div>
+      <div class="ok"> [09:14:07]   💰 BUY XLM @ $0.123400 — ml=BUY ob=0.58 flow=0.56</div>
+      <div class="warn">[09:14:08]   ⚠️  DOGE order book unavailable — using neutral</div>
+      <div class="info">[09:14:09]   📈 SELL ADA @ $0.4821 — gain=2.8% Rules✅ TP ML=HOLD +$1.36</div>
+      <div class="ok"> [09:14:10] ✅ check_bot_health.py — HEALTHY | issues=0 | log_age=8s</div>
+    </div>
+
+    <div style="margin-top:16px;">
+      <h3>🚨 Warning Signs to Watch For</h3>
+      <table style="margin-top:10px;">
+        <thead><tr><th>Log Pattern</th><th>Meaning</th><th>Action</th></tr></thead>
+        <tbody>
+          <tr><td><span class="badge red">❌ API error</span> repeating</td><td>Exchange key or network issue</td><td>Check key, check internet</td></tr>
+          <tr><td><span class="badge red">❌ Insufficient balance</span></td><td>Not enough USDT to trade</td><td>Top up or reduce trade_usd</td></tr>
+          <tr><td><span class="badge red">Dust recovery fired 3x+</span></td><td>Buy/sell loop detected</td><td>Restart bot — fixed in v4.3.1</td></tr>
+          <tr><td><span class="badge yellow">⏳ no ML model yet</span></td><td>Bootstrap DT not ready</td><td>Run bootstrap_model.py {SYM}</td></tr>
+          <tr><td>Bot not in <code>ps aux</code></td><td>Process crashed</td><td>Restart with start_bot.sh</td></tr>
+          <tr><td>No log lines for &gt;5min</td><td>Bot stuck or dead</td><td>Check process, restart</td></tr>
+          <tr><td><span class="badge red">MICRO_BLOCK</span> on every cycle</td><td>Persistent bearish microstructure</td><td>Normal in bear market — bot is protecting you</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL — ADMIN                                          -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-admin" class="panel">
+
+  <!-- Auth unlock -->
+  <div id="admin-lock" class="card" style="max-width:420px;margin:0 auto 24px">
+    <h2>🔒 Admin Authentication</h2>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:14px">Enter the admin secret from <code>config.json</code> to unlock admin commands.</p>
+    <div style="display:flex;gap:8px">
+      <input type="password" id="admin-secret-input" placeholder="Admin secret…"
+        style="flex:1;padding:8px 12px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px"
+        onkeydown="if(event.key==='Enter')unlockAdmin()">
+      <button onclick="unlockAdmin()" style="padding:8px 18px;background:#1a3a2a;border:1px solid var(--green);border-radius:6px;color:var(--green);font-size:13px;font-weight:700;cursor:pointer">Unlock</button>
+    </div>
+    <div id="admin-auth-err" style="margin-top:8px;font-size:12px;color:var(--red);display:none"></div>
+  </div>
+
+  <!-- Main admin UI (hidden until unlocked) -->
+  <div id="admin-ui" style="display:none">
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+      <span style="font-size:13px;color:var(--green)">🔓 Unlocked</span>
+      <button onclick="lockAdmin()" style="padding:4px 12px;background:#3a1a1a;border:1px solid var(--red);border-radius:6px;color:var(--red);font-size:12px;cursor:pointer">Lock</button>
+    </div>
+
+    <!-- DB Health -->
+    <div class="card">
+      <h2>🗄 ML Database Health
+        <button onclick="runAdminAction('db_health','admin-dbhealth-out')"
+          style="margin-left:auto;padding:4px 12px;background:#0d2a4a;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:12px;cursor:pointer">
+          Refresh
+        </button>
+      </h2>
+      <div id="admin-dbhealth-out" style="font-size:13px;color:var(--muted)">Click Refresh to load.</div>
+    </div>
+
+    <!-- Pending Checks -->
+    <div class="card">
+      <h2>⏳ Pending Check Files
+        <button onclick="runAdminAction('pending_counts','admin-pending-out')"
+          style="margin-left:auto;padding:4px 12px;background:#0d2a4a;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:12px;cursor:pointer">
+          Refresh
+        </button>
+      </h2>
+      <div id="admin-pending-out" style="font-size:13px;color:var(--muted)">Click Refresh to load.</div>
+    </div>
+
+    <!-- Commands -->
+    <div class="card">
+      <h2>⚙️ Whitelisted Commands</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-weight:700;margin-bottom:4px">Label Trades</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Runs <code>label_trades.py</code> — assigns quality labels to completed decisions.</div>
+          <button onclick="runAdminCmd('run_label_trades','cmd-label-out')"
+            style="width:100%;padding:8px;background:#1a3a2a;border:1px solid var(--green);border-radius:6px;color:var(--green);font-size:13px;font-weight:700;cursor:pointer">
+            ▶ Run label_trades.py
+          </button>
+          <pre id="cmd-label-out" style="display:none;margin-top:10px;font-size:11px;background:#0d1117;border:1px solid var(--border);border-radius:4px;padding:8px;max-height:200px;overflow:auto;white-space:pre-wrap"></pre>
+        </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-weight:700;margin-bottom:4px">Train Model</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Runs <code>train_model.py</code> — retrains buy/sell ML models (may take 1–2 min).</div>
+          <button onclick="runAdminCmd('run_train_model','cmd-train-out')"
+            style="width:100%;padding:8px;background:#2a1a3a;border:1px solid var(--purple);border-radius:6px;color:var(--purple);font-size:13px;font-weight:700;cursor:pointer">
+            ▶ Run train_model.py
+          </button>
+          <pre id="cmd-train-out" style="display:none;margin-top:10px;font-size:11px;background:#0d1117;border:1px solid var(--border);border-radius:4px;padding:8px;max-height:200px;overflow:auto;white-space:pre-wrap"></pre>
+        </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-weight:700;margin-bottom:4px">Run Checks (ml_data)</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Calls <code>ml_data.run_checks()</code> inline — updates min/max prices, writes 6h quality labels.</div>
+          <button onclick="runAdminCmd('run_checks','cmd-checks-out')"
+            style="width:100%;padding:8px;background:#2a1a0a;border:1px solid var(--yellow);border-radius:6px;color:var(--yellow);font-size:13px;font-weight:700;cursor:pointer">
+            ▶ Run ml_data.run_checks()
+          </button>
+          <pre id="cmd-checks-out" style="display:none;margin-top:10px;font-size:11px;background:#0d1117;border:1px solid var(--border);border-radius:4px;padding:8px;max-height:200px;overflow:auto;white-space:pre-wrap"></pre>
+        </div>
+
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:14px">
+          <div style="font-weight:700;margin-bottom:4px">Training Log</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Shows last 200 lines of <code>train.log</code>.</div>
+          <button onclick="runAdminAction('show_train_log','cmd-trainlog-out')"
+            style="width:100%;padding:8px;background:#0d2a4a;border:1px solid var(--accent);border-radius:6px;color:var(--accent);font-size:13px;font-weight:700;cursor:pointer">
+            📄 Show train.log
+          </button>
+          <pre id="cmd-trainlog-out" style="display:none;margin-top:10px;font-size:11px;background:#0d1117;border:1px solid var(--border);border-radius:4px;padding:8px;max-height:300px;overflow:auto;white-space:pre-wrap"></pre>
+        </div>
+
+      </div>
+    </div>
+
+  </div><!-- end admin-ui -->
+</div><!-- end panel-admin -->
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL — TOKENS                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-tokens" class="panel">
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 style="margin:0">🪙 All Tokens</h3>
+      <span style="color:var(--muted);font-size:12px">Click any token to see full history</span>
+    </div>
+    <div id="token-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">
+      <div style="color:var(--muted);font-size:13px">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Token Detail Modal ─────────────────────────────────── -->
+<div id="token-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;overflow-y:auto">
+  <div style="max-width:860px;margin:40px auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:24px;position:relative">
+    <button onclick="closeTokenModal()" style="position:absolute;top:14px;right:16px;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1">✕</button>
+    <div id="modal-header" style="margin-bottom:20px"></div>
+    <div id="modal-position" style="margin-bottom:20px"></div>
+    <div id="modal-journal" style="margin-bottom:20px"></div>
+    <div id="modal-logs"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL — DEPLOY                                         -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-deploy" class="panel">
+
+  <div class="two-col">
+
+    <!-- Upload & deploy -->
+    <div class="card">
+      <h2>🚀 Deploy a File</h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:16px">
+        Upload a <code>.py</code> file. The watcher will automatically restart the bot within 3 seconds.
+        The old file is backed up as <code>filename.py.bak</code> before overwriting.
+      </p>
+      <form id="deploy-form" onsubmit="doDeploy(event)">
+        <div style="margin-bottom:12px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px">File to deploy</label>
+          <input type="file" id="deploy-file" accept=".py" required
+            style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+        </div>
+        <div style="margin-bottom:16px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px">Deploy secret</label>
+          <input type="password" id="deploy-secret" placeholder="Enter deploy secret" required
+            style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+        </div>
+        <button type="submit" style="width:100%;padding:10px;background:#1a3a2a;border:1px solid var(--green);border-radius:6px;color:var(--green);font-size:14px;font-weight:700;cursor:pointer">
+          🚀 Deploy
+        </button>
+      </form>
+      <div id="deploy-status" style="margin-top:14px;font-size:13px;display:none"></div>
+    </div>
+
+    <!-- Force restart + watcher status -->
+    <div class="card">
+      <h2>🔄 Watcher Status &amp; Force Restart</h2>
+      <div id="watcher-detail" style="margin-bottom:20px;font-size:13px">
+        <div style="color:var(--muted)">Loading watcher state...</div>
+      </div>
+
+      <form onsubmit="doRestart(event)">
+        <div style="margin-bottom:12px">
+          <label style="font-size:12px;color:var(--muted);display:block;margin-bottom:6px">Deploy secret</label>
+          <input type="password" id="restart-secret" placeholder="Enter deploy secret" required
+            style="width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:13px">
+        </div>
+        <button type="submit" style="width:100%;padding:10px;background:#3a1a0a;border:1px solid var(--orange);border-radius:6px;color:var(--orange);font-size:14px;font-weight:700;cursor:pointer">
+          🔄 Force Restart Bot
+        </button>
+      </form>
+      <div id="restart-status" style="margin-top:14px;font-size:13px;display:none"></div>
+
+      <div style="margin-top:20px;font-size:12px;color:var(--muted)">
+        <strong>Allowed files:</strong> simplebot.py, bot_server.py, exchange_binance.py, signals.py<br>
+        <strong>Watcher location:</strong> run <code>python3 bot_watcher.py</code> in Terminal 1
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 How to set up bot_watcher.py</h2>
+    <div class="cmd-list">
+      <div class="cmd-item">
+        <div class="desc">Step 1 — Add deploy_secret to config.json on Mint</div>
+        <code>"deploy_secret": "your-strong-secret-here"</code>
+      </div>
+      <div class="cmd-item">
+        <div class="desc">Step 2 — Run the watcher instead of simplebot.py directly</div>
+        <code>cd /home/pramod/Documents/bot && python3 bot_watcher.py</code>
+      </div>
+      <div class="cmd-item">
+        <div class="desc">Step 3 (optional) — Auto-recover if watcher itself crashes</div>
+        <code>while true; do python3 bot_watcher.py; echo "Restarting watcher in 5s..."; sleep 5; done</code>
+      </div>
+      <div class="cmd-item">
+        <div class="desc">Step 4 — Deploy files from this page. Watcher restarts bot automatically.</div>
+        <code>Upload simplebot.py above → bot restarts within 3 seconds ✅</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!--  PANEL — ML DAILY                                        -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<div id="panel-mlday" class="panel">
+
+  <!-- Date picker + refresh -->
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:18px;flex-wrap:wrap">
+    <span style="font-size:13px;color:var(--muted)">Date:</span>
+    <select id="mlday-date" onchange="refreshMlDaily()" style="background:var(--surface);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 10px;font-size:13px;cursor:pointer">
+      <option value="">Loading…</option>
+    </select>
+    <button onclick="refreshMlDaily()" style="background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 12px;cursor:pointer;font-size:12px">↻ Refresh</button>
+    <span id="mlday-status" style="font-size:12px;color:var(--muted)"></span>
+  </div>
+
+  <!-- Context bar -->
+  <div id="mlday-ctx" style="display:flex;gap:20px;flex-wrap:wrap;padding:12px 16px;background:var(--surface);border:1px solid var(--border);border-radius:8px;margin-bottom:16px">
+    <span style="color:var(--muted);font-size:12px">Loading…</span>
+  </div>
+
+  <!-- KPIs -->
+  <div class="status-grid" id="mlday-kpis" style="margin-bottom:16px"></div>
+
+  <!-- Symbol buys table -->
+  <div class="card" style="margin-bottom:16px">
+    <h2>📈 Buys by symbol</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Symbol</th><th>Buys</th><th>Avg Price</th>
+          <th>Avg Sig Score</th><th>Avg RSI</th><th>Avg ML Acc</th>
+        </tr></thead>
+        <tbody id="mlday-sym-buy"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Skips + Sells side by side -->
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="card">
+      <h2>⏭ Skips by symbol</h2>
+      <div id="mlday-sym-skip"></div>
+    </div>
+    <div class="card">
+      <h2>💰 Sells by symbol</h2>
+      <div id="mlday-sym-sell"></div>
+    </div>
+  </div>
+
+  <!-- Skip reasons + ML votes -->
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="card">
+      <h2>🚫 Top skip reasons</h2>
+      <div id="mlday-skip-reasons"></div>
+    </div>
+    <div class="card">
+      <h2>🤖 ML vote distribution</h2>
+      <div id="mlday-votes"></div>
+    </div>
+  </div>
+
+  <!-- Buy quality + Exit reasons -->
+  <div class="two-col" style="margin-bottom:16px">
+    <div class="card">
+      <h2>🏷 Buy quality (6h label)</h2>
+      <div id="mlday-quality"></div>
+    </div>
+    <div class="card">
+      <h2>🔑 Sell exit reasons</h2>
+      <div id="mlday-exits"></div>
+    </div>
+  </div>
+
+  <!-- Hourly chart -->
+  <div class="card" style="margin-bottom:16px">
+    <h2>⏱ Hourly activity <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px">buys (green) vs skips (grey) · UTC</span></h2>
+    <div id="mlday-hourly" style="display:flex;align-items:flex-end;gap:3px;height:72px;padding:4px 0 0"></div>
+    <div style="display:flex;gap:3px;padding:3px 0 0">
+      <script>for(let i=0;i<24;i++){document.write('<span style="flex:1;text-align:center;font-size:9px;color:var(--muted);">'+(i%4===0?i:'')+'</span>')}</script>
+    </div>
+  </div>
+
+  <!-- Recent buys table -->
+  <div class="card">
+    <h2>🕐 Recent buys</h2>
+    <div style="overflow-x:auto">
+      <table>
+        <thead><tr>
+          <th>Time (UTC)</th><th>Symbol</th><th>Price</th>
+          <th>Sig</th><th>ML Vote</th><th>ML Acc</th><th>Reason</th><th>Quality</th>
+        </tr></thead>
+        <tbody id="mlday-recent"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /panel-mlday -->
+
+<!-- ── Ask Bot chat panel ──────────────────────────────────────────────── -->
+<div id="panel-chat" class="panel">
+  <div style="max-width:720px;margin:0 auto">
+    <h2 style="font-size:16px;font-weight:700;margin-bottom:4px">Ask the Bot</h2>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:20px">Ask about trade history, buy signals, portfolio, or which coin to buy next.</p>
+
+    <!-- message thread -->
+    <div id="chat-thread" style="
+      min-height:200px;max-height:480px;overflow-y:auto;
+      border:1px solid var(--border);border-radius:8px;
+      padding:16px;margin-bottom:14px;
+      display:flex;flex-direction:column;gap:14px;
+      background:var(--surface);
+    "></div>
+
+    <!-- input row -->
+    <div style="display:flex;gap:8px">
+      <input id="chat-input" type="text" placeholder="e.g. Why did we buy ADA last week?"
+        style="flex:1;padding:10px 14px;border:1px solid var(--border);border-radius:6px;
+               background:var(--surface);color:var(--text);font-size:13px;outline:none;"
+        onkeydown="if(event.key==='Enter')chatSend()"
+      />
+      <button onclick="chatSend()"
+        style="padding:10px 20px;background:var(--accent);color:#fff;border:none;
+               border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;">
+        Send
+      </button>
+    </div>
+
+    <!-- quick questions -->
+    <div style="margin-top:12px;display:flex;flex-wrap:wrap;gap:6px" id="chat-quick"></div>
+  </div>
+</div><!-- /panel-chat -->
+
+<script>
+  // ── Tab switching ──────────────────────────────────────────────────────
+  function show(tab, el) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    if (el) el.classList.add('active');
+    if (['hld','flow','buy','sell'].includes(tab)) {
+      setTimeout(() => {
+        mermaid.init(undefined, document.querySelectorAll('#panel-' + tab + ' .mermaid'));
+      }, 50);
+    }
+    if (tab === 'health') renderHealth();
+  }
+
+  mermaid.initialize({
+    startOnLoad: true, theme: 'dark',
+    themeVariables: {
+      primaryColor: '#1c2128', primaryTextColor: '#c9d1d9',
+      primaryBorderColor: '#30363d', lineColor: '#58a6ff',
+      secondaryColor: '#161b22', tertiaryColor: '#0d1117',
+      edgeLabelBackground: '#161b22', fontSize: '13px'
+    }
+  });
+
+  // ── Health tab renderer ────────────────────────────────────────────────
+  function renderHealth() {
+    const el = document.getElementById('health-content');
+    const d  = window.HEALTH_DATA;
+
+    if (!d) {
+      el.innerHTML = `
+        <div class="health-banner unknown">
+          <span style="font-size:28px">❓</span>
+          <div>
+            <div>Health data not loaded</div>
+            <div style="font-size:12px;font-weight:400;margin-top:4px;">
+              Run <code style="color:#ffa657">python3 check_bot_health.py</code> in your bot folder,
+              then reload this page. The cron job runs it every 30 min automatically.
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>📋 Setup Instructions</h2>
+          <div class="no-data-note">
+            <p style="margin-bottom:10px;">The health check script writes <code>health_data.js</code> to the bot folder.
+            This dashboard reads it when you open the Health tab.</p>
+            <ol style="padding-left:18px;line-height:2;">
+              <li>Copy <code>check_bot_health.py</code> to <code>~/Documents/bot/</code></li>
+              <li>Run once manually: <code>cd ~/Documents/bot &amp;&amp; python3 check_bot_health.py</code></li>
+              <li>Install cron: <code>crontab ~/Documents/bot/cron/bot.crontab</code></li>
+              <li>Open this file from <code>~/Documents/bot/simplebot_dashboard.html</code> (not from a different folder)</li>
+              <li>Reload the page — health data will appear here</li>
+            </ol>
+          </div>
+        </div>`;
+      return;
+    }
+
+    const overall  = d.overall || 'unknown';
+    const icons    = { healthy: '✅', warning: '⚠️', critical: '❌', unknown: '❓' };
+    const labels   = { healthy: 'All systems healthy', warning: 'Issues detected', critical: 'Critical issues — action required', unknown: 'Unknown' };
+    const botIcon  = d.bot_running ? '🟢' : '🔴';
+    const botLabel = d.bot_running ? 'Running' : 'STOPPED';
+    const ageMin   = d.log_age_sec != null ? (d.log_age_sec / 60).toFixed(1) : '?';
+
+    // Issue rows
+    const issueRows = (d.issues || []).map(i => {
+      const sev = { critical: '❌', warning: '⚠️', info: 'ℹ️' }[i.severity] || '•';
+      return `<div class="issue-row">
+        <div class="issue-icon">${sev}</div>
+        <div class="issue-msg">
+          ${escHtml(i.msg)}
+          <small>${i.type}</small>
+        </div>
+      </div>`;
+    }).join('') || '<div style="color:var(--green);padding:10px 0">✅ No issues found</div>';
+
+    // Model rows
+    const modelRows = Object.entries(d.models || {}).map(([sym, info]) => {
+      const badge = info.type === 'ensemble'  ? `<span class="badge blue">Ensemble</span>` :
+                    info.type === 'bootstrap' ? `<span class="badge purple">Bootstrap DT</span>` :
+                                               `<span class="badge red">None</span>`;
+      const age   = info.age_days != null ? `${info.age_days}d old` : '—';
+      const ageCls = info.age_days > 14 ? 'red' : info.age_days > 7 ? 'yellow' : 'green';
+      return `<tr>
+        <td><strong>${sym}</strong></td>
+        <td>${badge}</td>
+        <td class="${ageCls}">${age}</td>
+      </tr>`;
+    }).join('');
+
+    // Recent trades
+    const tradeLines = (d.recent_trades || []).map(t => {
+      const cls = t.includes('BUY') ? 'ok' : t.includes('STOP') ? 'err' : t.includes('SELL') ? 'ok' : 'info';
+      return `<div class="${cls}">${escHtml(t)}</div>`;
+    }).join('') || '<div class="dim">No recent trades in log</div>';
+
+    // Errors
+    const errLines = (d.errors || []).slice(-5).map(e =>
+      `<div class="err">${escHtml(e)}</div>`
+    ).join('') || '<div class="dim">No errors</div>';
+
+    el.innerHTML = `
+      <div class="health-banner ${overall}">
+        <span style="font-size:28px">${icons[overall]}</span>
+        <div>
+          <div>${labels[overall]}</div>
+          <div style="font-size:12px;font-weight:400;margin-top:4px;">
+            Last checked: ${escHtml(d.generated_at || '?')} &nbsp;·&nbsp;
+            Bot: ${botIcon} ${botLabel} &nbsp;·&nbsp;
+            Log age: ${ageMin} min
+            &nbsp;&nbsp;
+            <a class="refresh-btn" onclick="location.reload()">↻ Refresh</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2>🚨 Issues (${(d.issues||[]).length})</h2>
+          ${issueRows}
+        </div>
+
+        <div class="card">
+          <h2>🧠 Model Status</h2>
+          <table>
+            <thead><tr><th>Token</th><th>Model</th><th>Age</th></tr></thead>
+            <tbody>${modelRows}</tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h2>📈 Recent Trades</h2>
+          <div class="log-box">${tradeLines}</div>
+        </div>
+
+        <div class="card">
+          <h2>❌ Recent Errors</h2>
+          <div class="log-box">${errLines}</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⏰ Last Training Run</h2>
+        <table>
+          <thead><tr><th>Item</th><th>Value</th></tr></thead>
+          <tbody>
+            <tr><td>Status</td><td>${d.train_log?.status === 'ok' ? '<span class="badge green">OK</span>' : d.train_log?.status === 'error' ? '<span class="badge red">Error</span>' : '<span class="badge gray">No log</span>'}</td></tr>
+            <tr><td>Last run timestamp</td><td>${escHtml(d.train_log?.last_run || '—')}</td></tr>
+            <tr><td>Errors found</td><td>${(d.train_log?.errors||[]).length}</td></tr>
+          </tbody>
+        </table>
+        ${(d.train_log?.errors||[]).length ? `
+          <div class="log-box" style="margin-top:10px">
+            ${(d.train_log.errors||[]).map(e => `<div class="err">${escHtml(e)}</div>`).join('')}
+          </div>` : ''}
+      </div>`;
+  }
+
+  function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── TOKEN SETTINGS (sell targets mirror TOKEN_SETTINGS in simplebot.py) ──
+  const TOKEN_TARGETS = {
+    HBAR:2.0, SOL:2.5, ADA:3.0, XRP:2.5, DOGE:3.0, LINK:3.0, AVAX:3.0,
+    XLM:3.0, THETA:3.5, FET:4.0, ALGO:5.0, UNI:4.0, NEAR:4.0, ATOM:4.0,
+    RENDER:3.5, DOT:3.0, LTC:3.0, ICP:3.5, PENGU:2.5
+  };
+
+  // ── Positions loader ───────────────────────────────────────────────────────
+  async function loadPositions() {
+    const tbody = document.getElementById('pos-tbody');
+    const cashRow = document.getElementById('pos-cash-row');
+    const updEl  = document.getElementById('pos-updated');
+
+    // Fetch both sources in parallel:
+    //   /api/status  → bot_state.json  (live prices, balances; "tokens" key with buy_price/qty/price)
+    //   /download/persist → bot_persist.json (positions with dca_count, time/buy_timestamp)
+    let liveData = null, persistData = null;
+    try {
+      const [r1, r2] = await Promise.allSettled([
+        fetch('/api/status?t=' + Date.now()),
+        fetch('/download/persist?t=' + Date.now()),
+      ]);
+      if (r1.status === 'fulfilled' && r1.value.ok) liveData   = await r1.value.json();
+      if (r2.status === 'fulfilled' && r2.value.ok) persistData = await r2.value.json();
+    } catch(_) {}
+
+    if (!liveData && !persistData) {
+      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">⚠️ Bot server not reachable — is bot_server.py running?</td></tr>';
+      cashRow.innerHTML = '';
+      return;
+    }
+
+    // Summary row fields — prefer live (bot_state.json), fallback to persist
+    const usdBal      = liveData ? (liveData.usd_balance ?? liveData.capital ?? 0)
+                                 : (persistData?.usd_bal ?? persistData?.trading_capital ?? 0);
+    const dailyProfit = liveData?.daily_profit   ?? persistData?.daily_profit   ?? 0;
+    const totalProfit = liveData?.all_time        ?? persistData?.total_all_profit ?? 0;
+    const updatedAt   = liveData?.updated         ?? persistData?.saved_at        ?? '';
+    updEl.textContent = updatedAt ? `as of ${updatedAt.replace('T',' ').slice(0,16)}` : '';
+
+    // ── Stale alert: fire if state OR log not updated in >5 minutes ──
+    const alertEl   = document.getElementById('stale-alert');
+    const alertMsg  = document.getElementById('stale-alert-msg');
+    const alertAge  = document.getElementById('stale-alert-age');
+    if (alertEl) {
+      if (!liveData) {
+        alertEl.classList.add('visible');
+        if (alertMsg) alertMsg.textContent = '⚠️ Bot server unreachable — is bot_server.py running?';
+        if (alertAge) alertAge.textContent = '';
+      } else {
+        // Use server-computed _log_age_sec (Mint clock) — trades.log is written on every
+        // bot log() call (HOLD, SKIP, INFO etc), making it a true per-cycle heartbeat.
+        // Avoids Mac/Mint clock skew that caused false positives with browser Date.now().
+        const STALE_MIN   = 30;
+        const logMtime    = liveData._log_mtime || 0;
+        const logAgeSec   = liveData._log_age_sec != null ? liveData._log_age_sec : null;
+        const stateAgeSec = liveData._state_age_sec != null ? liveData._state_age_sec : null;
+        const stateStale  = stateAgeSec != null && stateAgeSec > STALE_MIN * 60;
+        const logStale    = logAgeSec != null && logAgeSec > STALE_MIN * 60;
+        const shouldAlert = logMtime && stateStale && logStale;
+        const ageMin      = logAgeSec != null ? logAgeSec / 60 : 0;
+        if (shouldAlert) {
+          alertEl.classList.add('visible');
+          const ageTxt = ageMin > 60
+            ? `${Math.floor(ageMin/60)}h ${Math.floor(ageMin%60)}m ago`
+            : `${Math.floor(ageMin)}m ago`;
+          if (alertMsg) alertMsg.textContent = `⚠️ No bot activity — bot may have stopped.`;
+          if (alertAge) alertAge.textContent = `Last log entry: ${ageTxt}`;
+        } else {
+          alertEl.classList.remove('visible');
+          if (alertAge) alertAge.textContent = '';
+        }
+      }
+    }
+
+    // ── Version display (Status card + nav bar) ──
+    const ver = liveData?.version || liveData?.bot_version || '';
+    const strategy = liveData?.strategy || '';
+    if (ver) {
+      const vEl = document.getElementById('badge-version');
+      const vSub = document.getElementById('badge-version-sub');
+      const navH1 = document.querySelector('nav h1');
+      if (vEl)   vEl.textContent  = 'v' + ver;
+      if (vSub)  vSub.textContent = strategy || 'live';
+      if (navH1) navH1.innerHTML  = `🤖 SimpleBot <span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:4px">v${ver}</span>`;
+    }
+
+    // ── Risk mode confirmed by bot (from liveData.risk_mode in bot_state.json) ──
+    const confirmedEl = document.getElementById('risk-confirmed');
+    if (confirmedEl) {
+      const confirmedMode = liveData ? (liveData.risk_mode || '').toUpperCase() : '';
+      if (confirmedMode) {
+        const icon = confirmedMode === 'LOW' ? '🟢' : confirmedMode === 'HIGH' ? '🔴' : '🟡';
+        confirmedEl.textContent = `✓ bot: ${icon}${confirmedMode}`;
+        confirmedEl.style.color = confirmedMode === 'HIGH' ? 'var(--red)' :
+                                  confirmedMode === 'LOW'  ? 'var(--green)' : 'var(--yellow)';
+      } else {
+        confirmedEl.textContent = liveData ? '' : '(bot offline)';
+        confirmedEl.style.color = 'var(--muted)';
+      }
+    }
+
+    cashRow.innerHTML = `
+      <span style="margin-right:20px">💵 <strong style="color:var(--green)">$${(+usdBal||0).toFixed(2)}</strong> cash available</span>
+      <span style="margin-right:20px">📅 Today: <strong style="color:var(--accent)">$${(+dailyProfit||0).toFixed(2)}</strong></span>
+      <span>📈 All-time: <strong style="color:var(--purple)">$${(+totalProfit||0).toFixed(2)}</strong></span>`;
+
+    // Build merged positions dict:
+    //   from bot_state.json "tokens" (holding=true entries) — live prices + buy_price/qty
+    //   enriched with bot_persist.json "positions" — dca_count + time
+    const liveTokens   = liveData?.tokens    || {};
+    const persistPos   = persistData?.positions || {};
+
+    // Collect all held symbols from either source
+    const heldSyms = new Set([
+      ...Object.keys(liveTokens).filter(s => liveTokens[s].holding),
+      ...Object.keys(persistPos),
+    ]);
+
+    if (!heldSyms.size) {
+      tbody.innerHTML = '<tr><td colspan="10" style="color:var(--muted);text-align:center;padding:20px">No open positions</td></tr>';
+      return;
+    }
+
+    const now = Date.now() / 1000;
+
+    // Sort by buy time ascending (oldest buy first)
+    const sortedSyms = [...heldSyms].sort((a, b) => {
+      const tA = persistPos[a]?.time || persistPos[a]?.buy_timestamp || 0;
+      const tB = persistPos[b]?.time || persistPos[b]?.buy_timestamp || 0;
+      return tA - tB;
+    });
+
+    const rows = sortedSyms.map(sym => {
+      const live    = liveTokens[sym]  || {};
+      const persist = persistPos[sym]  || {};
+      // Prefer live data for prices; fall back to persist
+      const avgBuy  = live.buy_price  || persist.buy_price  || 0;
+      const qty     = live.qty        || persist.qty        || 0;
+      const curPrice= live.price      || 0;   // live current price from bot_state
+      const boughtAt= persist.time    || persist.buy_timestamp || 0;
+      const dca     = persist.dca_count ?? 0;
+      const target  = TOKEN_TARGETS[sym] || 2.5;
+
+      const value   = avgBuy * qty;
+      const ageDays = boughtAt ? ((now - boughtAt) / 86400).toFixed(1) : '?';
+
+      // Gain only meaningful if current_price > 0
+      let gainPct = 0, gainUsd = 0, gainStr = '—', gainUsdStr = '—';
+      if (curPrice > 0) {
+        gainPct    = (curPrice - avgBuy) / avgBuy * 100;
+        gainUsd    = (curPrice - avgBuy) * qty;
+        gainStr    = gainPct.toFixed(2) + '%';
+        gainUsdStr = (gainUsd >= 0 ? '+' : '') + '$' + gainUsd.toFixed(2);
+      }
+
+      // Color coding
+      // Red = in loss (gainPct < -0.5%)
+      // Orange = slightly negative (-0.5% to 0%)
+      // Green = in profit, waiting for target
+      let rowColor, statusBadge;
+      if (curPrice <= 0) {
+        rowColor = 'var(--muted)';
+        statusBadge = '<span class="badge gray">No price data</span>';
+      } else if (gainPct < -0.5) {
+        rowColor = 'var(--red)';
+        statusBadge = `<span class="badge red">📉 Loss ${gainPct.toFixed(1)}%</span>`;
+      } else if (gainPct < 0) {
+        rowColor = 'var(--orange)';
+        statusBadge = `<span class="badge yellow">⚠️ Near break-even</span>`;
+      } else if (gainPct < target) {
+        rowColor = 'var(--green)';
+        statusBadge = `<span class="badge green">⏳ ${gainPct.toFixed(1)}% / ${target}% target</span>`;
+      } else {
+        rowColor = 'var(--green)';
+        statusBadge = `<span class="badge green">✅ Target reached!</span>`;
+      }
+
+      // Market mini-bar from pct_1h
+      const p1h   = live.pct_1h ?? null;
+      const trend = live.trend  || '';
+      let mktBar  = '';
+      if (p1h !== null) {
+        const capped  = Math.min(Math.abs(p1h), 5);          // cap at ±5% for width
+        const barW    = Math.round((capped / 5) * 44);       // max 44px each side
+        const isGreen = p1h >= 0;
+        const barColor = isGreen ? '#3fb950' : '#f85149';
+        const pLabel   = (p1h >= 0 ? '+' : '') + p1h.toFixed(2) + '%';
+        // Red bar grows left, green bar grows right — center-anchored
+        const leftBar  = !isGreen ? `<div style="width:${barW}px;height:6px;background:${barColor};border-radius:2px 0 0 2px;margin-left:auto"></div>` : `<div style="width:44px;height:6px"></div>`;
+        const rightBar = isGreen  ? `<div style="width:${barW}px;height:6px;background:${barColor};border-radius:0 2px 2px 0"></div>` : `<div style="width:44px;height:6px"></div>`;
+        mktBar = `<div title="1h: ${pLabel}" style="display:flex;align-items:center;gap:0;margin-top:3px;width:90px">
+          <div style="width:44px;display:flex;justify-content:flex-end">${leftBar}</div>
+          <div style="width:2px;height:10px;background:#30363d;flex-shrink:0"></div>
+          <div style="width:44px">${rightBar}</div>
+        </div>`;
+      }
+
+      // Format price with appropriate decimals
+      const dec = avgBuy < 0.001 ? 6 : avgBuy < 0.01 ? 5 : avgBuy < 1 ? 4 : 2;
+      const fmt = v => v.toFixed(dec);
+
+      return `<tr style="border-left:3px solid ${rowColor};cursor:pointer" onclick="openTokenModal('${sym}')" title="Click to see full ${sym} history">
+        <td><strong>${sym}</strong>${mktBar}</td>
+        <td>$${fmt(avgBuy)}</td>
+        <td>${qty.toLocaleString(undefined,{maximumFractionDigits:4})}</td>
+        <td>$${value.toFixed(2)}</td>
+        <td style="color:${rowColor}">${gainUsdStr}</td>
+        <td style="color:${rowColor}">${gainStr}</td>
+        <td style="color:var(--muted)">${target}%</td>
+        <td>${dca > 0 ? `<span class="badge ${dca >= 4 ? 'red' : dca >= 2 ? 'yellow' : 'blue'}">#${dca}</span>` : '—'}</td>
+        <td style="color:var(--muted)">${ageDays}d</td>
+        <td>${statusBadge}</td>
+        <td>${(() => {
+          const canSell = gainUsd > -1 && parseFloat(ageDays) > 2;
+          if (canSell) {
+            return `<button class="force-sell-btn" onclick="forceSell('${sym}', '${gainPct.toFixed(2)}')">Force Sell</button>`;
+          } else {
+            const reasons = [];
+            if (gainUsd <= -1) reasons.push('loss &gt; $1');
+            if (parseFloat(ageDays) <= 2) reasons.push('age ≤ 2d');
+            return `<button class="force-sell-btn disabled" disabled title="Not eligible: ${reasons.join(', ')}">Force Sell</button>`;
+          }
+        })()}</td>
+      </tr>`;
+    }).join('');
+
+    tbody.innerHTML = rows;
+  }
+
+  // ── Force Sell ────────────────────────────────────────────────────────────
+  async function forceSell(sym, gainPct) {
+    const confirmed = confirm(
+      `Force sell ${sym}?\n\nCurrent gain: ${gainPct}%\n\nThis will queue a SELL override. The bot will execute it on its next cycle (within ~5 min).`
+    );
+    if (!confirmed) return;
+    try {
+      const r = await fetch('/api/override', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({symbol: sym, action: 'SELL'})
+      });
+      const data = await r.json();
+      if (data.ok) {
+        alert(`✅ ${sym} SELL queued: ${data.queued}\n\nThe bot will execute on next cycle.`);
+      } else {
+        alert(`❌ Failed to queue sell for ${sym}: ${data.error}`);
+      }
+    } catch (e) {
+      alert(`❌ Network error queuing sell for ${sym}: ${e.message}`);
+    }
+  }
+
+  // ── Watcher state ─────────────────────────────────────────────────────────
+  async function loadWatcherState() {
+    try {
+      const r = await fetch('/api/watcher_state?t=' + Date.now());
+      if (!r.ok) return null;
+      return await r.json();
+    } catch(_) { return null; }
+  }
+
+  function renderWatcherRow(w) {
+    if (!w) return '';
+    const statusColor = w.status === 'running' ? 'var(--green)' : w.status === 'crashed' ? 'var(--red)' : w.status === 'restarting' ? 'var(--orange)' : 'var(--muted)';
+    const statusIcon  = w.status === 'running' ? '✅' : w.status === 'crashed' ? '❌' : w.status === 'restarting' ? '🔄' : '❓';
+    const pidStr  = w.pid ? ` PID=${w.pid}` : '';
+    const restStr = w.last_restart ? ` | 🕐 Last restart: ${w.last_restart}` : '';
+    const trigStr = w.trigger ? ` (${w.trigger})` : '';
+    const errStr  = w.error ? `<span style="color:var(--red);margin-left:8px">⚠️ ${escHtml(w.error)}</span>` : '';
+    return `<span style="color:${statusColor}">${statusIcon} Bot: ${w.status}${pidStr}</span>${restStr}${trigStr}${errStr}`;
+  }
+
+  function renderWatcherDetail(w) {
+    const el = document.getElementById('watcher-detail');
+    if (!el) return;
+    if (!w) {
+      el.innerHTML = '<div style="color:var(--muted)">⚠️ Watcher not running — start bot_watcher.py in Terminal 1</div>';
+      return;
+    }
+    const statusColor = w.status === 'running' ? 'var(--green)' : w.status === 'crashed' ? 'var(--red)' : 'var(--orange)';
+    el.innerHTML = `
+      <table style="width:100%">
+        <tr><td style="color:var(--muted);width:120px">Status</td><td style="color:${statusColor};font-weight:700">${w.status?.toUpperCase() || '—'}</td></tr>
+        <tr><td style="color:var(--muted)">PID</td><td>${w.pid || '—'}</td></tr>
+        <tr><td style="color:var(--muted)">Last restart</td><td>${w.last_restart || '—'}</td></tr>
+        <tr><td style="color:var(--muted)">Trigger</td><td>${w.trigger || '—'}</td></tr>
+        ${w.error ? `<tr><td style="color:var(--muted)">Error</td><td style="color:var(--red)">${escHtml(w.error)}</td></tr>` : ''}
+      </table>`;
+  }
+
+  // ── Deploy ─────────────────────────────────────────────────────────────────
+  async function doDeploy(e) {
+    e.preventDefault();
+    const statusEl = document.getElementById('deploy-status');
+    const file = document.getElementById('deploy-file').files[0];
+    const secret = document.getElementById('deploy-secret').value;
+    if (!file || !secret) return;
+
+    statusEl.style.display = 'block';
+    statusEl.style.color = 'var(--yellow)';
+    statusEl.textContent = '⏳ Uploading...';
+
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('secret', secret);
+
+    try {
+      const r = await fetch('/api/deploy', {method: 'POST', body: fd});
+      const d = await r.json();
+      if (d.ok) {
+        statusEl.style.color = 'var(--green)';
+        statusEl.textContent = `✅ ${d.file} deployed! ${d.message}`;
+        // Refresh watcher state after 4s to show new restart
+        setTimeout(() => { loadWatcherState().then(renderWatcherDetail); loadPositions(); }, 4000);
+      } else {
+        statusEl.style.color = 'var(--red)';
+        statusEl.textContent = `❌ ${d.error}`;
+      }
+    } catch(err) {
+      statusEl.style.color = 'var(--red)';
+      statusEl.textContent = `❌ Network error: ${err.message}`;
+    }
+  }
+
+  async function doRestart(e) {
+    e.preventDefault();
+    const statusEl = document.getElementById('restart-status');
+    const secret = document.getElementById('restart-secret').value;
+    if (!secret) return;
+
+    statusEl.style.display = 'block';
+    statusEl.style.color = 'var(--yellow)';
+    statusEl.textContent = '⏳ Sending restart signal...';
+
+    const fd = new FormData();
+    fd.append('secret', secret);
+
+    try {
+      const r = await fetch('/api/restart', {method: 'POST', body: fd});
+      const d = await r.json();
+      if (d.ok) {
+        statusEl.style.color = 'var(--green)';
+        statusEl.textContent = `✅ ${d.message}`;
+        setTimeout(() => { loadWatcherState().then(renderWatcherDetail); }, 4000);
+      } else {
+        statusEl.style.color = 'var(--red)';
+        statusEl.textContent = `❌ ${d.error}`;
+      }
+    } catch(err) {
+      statusEl.style.color = 'var(--red)';
+      statusEl.textContent = `❌ Network error: ${err.message}`;
+    }
+  }
+
+  // ── Auto-refresh positions every 10s ──────────────────────────────────────
+  let _refreshCountdown = 10;
+  let _refreshTimer = null;
+
+  function startAutoRefresh() {
+    if (_refreshTimer) clearInterval(_refreshTimer);
+    _refreshCountdown = 10;
+    _refreshTimer = setInterval(async () => {
+      _refreshCountdown--;
+      const updEl = document.getElementById('pos-updated');
+      if (updEl && _refreshCountdown > 0) {
+        // append countdown to existing text
+        const base = updEl.dataset.base || updEl.textContent.split(' · ')[0];
+        updEl.dataset.base = base;
+        updEl.textContent = base + ` · refreshing in ${_refreshCountdown}s`;
+      }
+      if (_refreshCountdown <= 0) {
+        _refreshCountdown = 10;
+        await loadPositions();
+        const w = await loadWatcherState();
+        const wRow = document.getElementById('pos-watcher-row');
+        if (wRow) wRow.innerHTML = renderWatcherRow(w);
+        renderWatcherDetail(w);
+      }
+    }, 1000);
+  }
+
+  // ── Daily summary ─────────────────────────────────────────────────────────
+  async function loadDailySummary() {
+    const tbody = document.getElementById('daily-tbody');
+    try {
+      const r = await fetch('/api/daily_summary?t=' + Date.now());
+      if (!r.ok) throw new Error('no data');
+      const d = await r.json();
+      const days = d.days || [];
+      if (!days.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:16px">No trade data yet</td></tr>';
+        return;
+      }
+      tbody.innerHTML = days.map(day => {
+        const net = day.net_pnl;
+        const netColor = net > 0 ? 'var(--green)' : net < 0 ? 'var(--red)' : 'var(--muted)';
+        const gross = day.gross_pnl;
+        const grossColor = gross > 0 ? 'var(--green)' : gross < 0 ? 'var(--red)' : 'var(--muted)';
+        const winStr = day.win_rate != null ? `${day.win_rate}%` : '—';
+        const winColor = day.win_rate >= 70 ? 'var(--green)' : day.win_rate >= 40 ? 'var(--yellow)' : 'var(--muted)';
+        // Friendly date label
+        const today = new Date().toISOString().slice(0,10);
+        const yest  = new Date(Date.now()-86400000).toISOString().slice(0,10);
+        const label = day.date === today ? 'Today' : day.date === yest ? 'Yesterday' : day.date;
+        return `<tr>
+          <td><strong>${label}</strong></td>
+          <td style="color:var(--accent)">${day.buys}</td>
+          <td style="color:var(--accent)">${day.sells}</td>
+          <td style="color:${grossColor}">${gross >= 0 ? '+' : ''}$${gross.toFixed(2)}</td>
+          <td style="color:var(--red)">-$${day.fees.toFixed(2)}</td>
+          <td style="color:${netColor};font-weight:700">${net >= 0 ? '+' : ''}$${net.toFixed(2)}</td>
+          <td style="color:${winColor}">${winStr}</td>
+        </tr>`;
+      }).join('');
+    } catch(_) {
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted);text-align:center;padding:16px">⚠️ Could not load daily summary</td></tr>';
+    }
+  }
+
+  // ── Live log + actions strip ──────────────────────────────────────────────
+  const DEC_COLOR = { BUY:'#3fb950', SELL:'#58a6ff', HOLD:'#d29922', SKIP:'#6e6e8a', DCA:'#bc8cff' };
+  const DEC_ICON  = { BUY:'✅', SELL:'💰', HOLD:'⏳', SKIP:'🚫', DCA:'➕' };
+
+  async function loadLiveLog() {
+    try {
+      const [rLog, rAct] = await Promise.allSettled([
+        fetch('/api/logs?t=' + Date.now()),
+        fetch('/api/actions?limit=50'),
+      ]);
+
+      // ── Action pills (most recent decision per symbol) ──
+      if (rAct.status === 'fulfilled' && rAct.value.ok) {
+        const ad = await rAct.value.json();
+        const actions = (ad.actions || []).slice().reverse(); // newest first
+        const seen = new Set();
+        const strip = document.getElementById('live-actions-strip');
+        if (strip) {
+          const pills = [];
+          for (const a of actions) {
+            const sym = (a.symbol || a.sym || '').replace('USDT','');
+            if (!sym || seen.has(sym)) continue;
+            seen.add(sym);
+            const dec = (a.decision || '').toUpperCase();
+            const col = DEC_COLOR[dec] || '#8b9fc4';
+            const ico = DEC_ICON[dec] || '•';
+            const ts  = a.ts ? new Date(a.ts * 1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '';
+            pills.push(`<span title="${sym} ${dec} @ ${ts}" style="
+              background:#1a1f2e;border:1px solid ${col}44;border-radius:4px;
+              padding:3px 9px;font-size:11.5px;color:${col};font-family:monospace;white-space:nowrap;cursor:default
+            ">${ico} <strong>${sym}</strong> <span style="opacity:.7">${dec}</span> <span style="opacity:.45;font-size:10px">${ts}</span></span>`);
+            if (pills.length >= 20) break;
+          }
+          strip.innerHTML = pills.join('') || '<span style="color:var(--muted);font-size:11px">No recent decisions</span>';
+        }
+      }
+
+      // ── Raw log lines ──
+      if (rLog.status === 'fulfilled' && rLog.value.ok) {
+        const d = await rLog.value.json();
+        const el = document.getElementById('live-log');
+        const ageEl = document.getElementById('log-age');
+        if (ageEl) ageEl.textContent = d.log_age ? `updated ${d.log_age}` : '';
+        if (!el) return;
+        el.innerHTML = (d.lines || []).map(item => {
+          const l = item.line || '';
+          let color = '#8b9fc4';
+          if (/💰 BUY|✅ BUY/.test(l))        color = '#3fb950';
+          else if (/📈 SELL|💰 SELL/.test(l))  color = '#58a6ff';
+          else if (/STOP.LOSS|❌/.test(l))     color = '#f85149';
+          else if (/⚠️|WARN/.test(l))          color = '#d29922';
+          else if (/⏳ HOLD/.test(l))          color = '#8b949e';
+          else if (/🚫 SKIP|BLOCK/.test(l))    color = '#6e6e8a';
+          else if (/Cycle\s+\d+/.test(l))      color = '#bc8cff';
+          else if (/DCA/.test(l))              color = '#bc8cff';
+          return `<span style="color:${color}">${l.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</span>`;
+        }).join('\n');
+        const autoScroll = document.getElementById('log-autoscroll');
+        if (autoScroll && autoScroll.checked) el.scrollTop = el.scrollHeight;
+      }
+    } catch(_) {}
+  }
+
+  // ── Actions tab ───────────────────────────────────────────────────────────
+  let _actionsAll    = [];
+  let _actionsFilter = 'ALL';
+
+  const DECISION_STYLE = {
+    BUY:  {icon:'✅', badge:'green',  css:'background:#1a3a2a;color:#3fb950'},
+    SELL: {icon:'💰', badge:'blue',   css:'background:#0d2a4a;color:#58a6ff'},
+    HOLD: {icon:'⏳', badge:'gray',   css:'background:#21262d;color:#8b949e'},
+    SKIP: {icon:'🚫', badge:'gray',   css:'background:#1c1a2e;color:#6e6e8a'},
+    DCA:  {icon:'➕', badge:'purple', css:'background:#2a1a3a;color:#bc8cff'},
+  };
+
+  function setActionsFilter(f, el) {
+    _actionsFilter = f;
+    document.querySelectorAll('.act-filter').forEach(b => {
+      b.style.cssText = 'background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px';
+    });
+    if (el) {
+      const st = DECISION_STYLE[f] || {};
+      el.style.cssText = (st.css || 'background:#1a3a2a;color:var(--green)') + ';border:1px solid currentColor22;border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px;font-weight:600;opacity:1';
+    }
+    _renderActionsTable();
+  }
+
+  function _renderActionsTable() {
+    const tbody = document.getElementById('actions-tbody');
+    if (!tbody) return;
+    const rows = _actionsFilter === 'ALL'
+      ? _actionsAll
+      : _actionsAll.filter(r => (r.decision||'').toUpperCase() === _actionsFilter);
+
+    const countEl = document.getElementById('actions-count');
+    if (countEl) countEl.textContent = `(${rows.length} of ${_actionsAll.length})`;
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">No ${_actionsFilter === 'ALL' ? '' : _actionsFilter + ' '}decisions found</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const dec  = (r.decision || '').toUpperCase();
+      const st   = DECISION_STYLE[dec] || {icon:'❓', css:'background:#21262d;color:#8b949e'};
+      const badge = `<span style="${st.css};padding:2px 9px;border-radius:10px;font-size:11px;font-weight:700">${st.icon} ${dec}</span>`;
+      const price = r.price ? `$${parseFloat(r.price).toFixed(4)}` : '—';
+      const ts    = r.ts ? r.ts.replace('T',' ').slice(0,19) : '—';
+      const reason = escHtml((r.reason || r.skip_reason || '').slice(0, 80));
+      const logId  = r.log_id
+        ? `<a href="/action/${escHtml(r.log_id)}" target="_blank" style="color:var(--accent);font-size:11px;font-family:monospace">${escHtml(r.log_id.slice(-8))}</a>`
+        : '—';
+      return `<tr>
+        <td style="color:var(--muted);font-size:12px;white-space:nowrap">${ts}</td>
+        <td>${badge}</td>
+        <td><strong>${escHtml(r.symbol||r.sym||'—')}</strong></td>
+        <td style="font-family:monospace">${price}</td>
+        <td style="color:var(--muted);font-size:12px;max-width:320px">${reason}</td>
+        <td>${logId}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function refreshActions() {
+    const tbody = document.getElementById('actions-tbody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted);text-align:center;padding:24px">Loading…</td></tr>';
+    try {
+      const r = await fetch('/api/actions?limit=500&t=' + Date.now());
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      _actionsAll = (d.actions || d || []).reverse(); // newest first
+      _renderActionsTable();
+    } catch(e) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="6" style="color:var(--red);text-align:center;padding:24px">❌ Could not load actions: ${e.message}</td></tr>`;
+    }
+  }
+
+  // Auto-refresh every 2 minutes when Actions tab is visible
+  setInterval(() => {
+    const panel = document.getElementById('panel-actions');
+    if (panel && panel.classList.contains('active')) refreshActions();
+  }, 120000);
+
+  // ── ML Data tab ───────────────────────────────────────────────────────────
+  let _mlSymbol = null;
+  let _mlTable  = 'buy';
+
+  const ML_BUY_COLS  = ['great','good','flat','loss','slow','unlabeled'];
+  const ML_SELL_COLS = ['great','correct','early','neutral','unlabeled'];
+  const ML_SKIP_COLS = ['missed','correct','neutral','unlabeled'];
+  const ML_HOLD_COLS = ['correct','wrong','neutral','unlabeled'];
+
+  const ML_QUALITY_STYLE = {
+    great:   '#3fb950', good:    '#58a6ff', correct: '#58a6ff',
+    flat:    '#d29922', neutral: '#8b949e', slow:    '#8b949e',
+    loss:    '#f85149', wrong:   '#f85149', early:   '#ffa657',
+    missed:  '#ffa657', unlabeled:'#6e6e8a',
+  };
+
+  function _mlCell(val, col) {
+    if (!val) return '<td style="color:#30363d">—</td>';
+    const color = ML_QUALITY_STYLE[col] || '#8b949e';
+    return `<td style="text-align:center;font-weight:${val>0?'700':'400'};color:${val>0?color:'#30363d'}">${val||'—'}</td>`;
+  }
+
+  async function refreshMlSummary() {
+    const tbody = document.getElementById('ml-summary-tbody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="21" style="color:var(--muted);text-align:center;padding:24px">Loading…</td></tr>';
+    try {
+      const r = await fetch('/api/ml_summary?t=' + Date.now());
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      const tokens = d.tokens || {};
+      const syms = Object.keys(tokens);
+
+      const countEl = document.getElementById('ml-summary-count');
+      if (countEl) countEl.textContent = `(${syms.length} tokens)`;
+
+      // Summary bar
+      const bar = document.getElementById('ml-summary-bar');
+      if (bar) {
+        let totalMissing = syms.reduce((a,s) => a + (tokens[s].missing||0), 0);
+        let totalBuys    = syms.reduce((a,s) => a + Object.values(tokens[s].buys||{}).reduce((x,v)=>x+v,0), 0);
+        let totalSells   = syms.reduce((a,s) => a + Object.values(tokens[s].sells||{}).reduce((x,v)=>x+v,0), 0);
+        bar.innerHTML = [
+          `<div class="stat-card" style="padding:10px 16px"><div class="label">Total BUYs</div><div class="value accent">${totalBuys}</div></div>`,
+          `<div class="stat-card" style="padding:10px 16px"><div class="label">Total SELLs</div><div class="value accent">${totalSells}</div></div>`,
+          `<div class="stat-card" style="padding:10px 16px"><div class="label">⚠️ Missing Labels</div><div class="value ${totalMissing>0?'red':'green'}">${totalMissing}</div></div>`,
+        ].join('');
+      }
+
+      if (!syms.length) {
+        tbody.innerHTML = '<tr><td colspan="21" style="color:var(--muted);text-align:center;padding:24px">No ML data yet</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = syms.map(sym => {
+        const t = tokens[sym];
+        const b = t.buys  || {}; const sv = t.sells || {};
+        const sk= t.skips || {}; const h  = t.holds || {};
+        const miss = t.missing || 0;
+        return `<tr onclick="drillMl('${sym}')" style="cursor:pointer" title="Click to drill down into ${sym}">
+          <td><strong>${sym}</strong></td>
+          ${ML_BUY_COLS.map(c  => _mlCell(b[c],  c)).join('')}
+          ${ML_SELL_COLS.map(c => _mlCell(sv[c], c)).join('')}
+          ${ML_SKIP_COLS.map(c => _mlCell(sk[c], c)).join('')}
+          ${ML_HOLD_COLS.map(c => _mlCell(h[c],  c)).join('')}
+          <td style="text-align:center;font-weight:700;color:${miss>0?'var(--red)':'var(--muted)'}">${miss||'—'}</td>
+        </tr>`;
+      }).join('');
+    } catch(e) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="21" style="color:var(--red);text-align:center;padding:24px">❌ ${e.message} — is bot_server.py updated?</td></tr>`;
+    }
+  }
+
+  function drillMl(sym) {
+    _mlSymbol = sym;
+    const card = document.getElementById('ml-drilldown-card');
+    if (card) card.style.display = '';
+    const title = document.getElementById('ml-drilldown-title');
+    if (title) title.textContent = `🔍 ${sym} — ${_mlTable.toUpperCase()} records`;
+    loadMlDetail(sym, _mlTable, null);
+    card.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+
+  async function loadMlDetail(sym, table, el) {
+    if (sym) _mlSymbol = sym;
+    if (table) _mlTable = table;
+    if (!_mlSymbol) return;
+
+    // Update tab buttons
+    if (el) {
+      document.querySelectorAll('.ml-dtab').forEach(b => {
+        b.style.cssText = 'background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px';
+      });
+      el.style.cssText = 'background:#0d2a4a;color:var(--accent);border:1px solid var(--accent)44;border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px;font-weight:700';
+    }
+
+    const title = document.getElementById('ml-drilldown-title');
+    if (title) title.textContent = `🔍 ${_mlSymbol} — ${_mlTable.toUpperCase()} records`;
+
+    const tbody = document.getElementById('ml-detail-tbody');
+    const thead = document.getElementById('ml-detail-head');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:16px">Loading…</td></tr>';
+
+    const HEADS = {
+      buy:  ['Time','Quality','P&L','Hold hrs','Exit reason','Log ID'],
+      sell: ['Time','Quality','P&L','Hold hrs','Exit reason','Log ID'],
+      skip: ['Time','Market verdict','Caught it','Log ID'],
+      hold: ['Time','Quality','% from buy','Hold hrs','Log ID'],
+    };
+    if (thead) thead.innerHTML = '<tr>' + (HEADS[_mlTable]||[]).map(h=>`<th>${h}</th>`).join('') + '</tr>';
+
+    try {
+      const r = await fetch(`/api/ml_detail?sym=${_mlSymbol}&table=${_mlTable}&limit=100&t=${Date.now()}`);
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      if (d.error) throw new Error(d.error);
+      const recs = d.records || [];
+      if (!recs.length) {
+        tbody.innerHTML = '<tr><td colspan="8" style="color:var(--muted);text-align:center;padding:16px">No records</td></tr>';
+        return;
+      }
+      tbody.innerHTML = recs.map(rec => {
+        const ts = (rec.ts||'—').replace('T',' ').slice(0,19);
+        const missing = rec._missing ? ' ⚠️' : '';
+        if (_mlTable === 'buy') {
+          const q = rec.actual_quality || rec.buy_quality || '—';
+          const qc = ML_QUALITY_STYLE[q] || '#8b949e';
+          const pnl = rec.actual_net_usd != null ? `${rec.actual_net_usd>=0?'+':''}$${(+rec.actual_net_usd).toFixed(2)}` : '—';
+          const pnlColor = rec.actual_net_usd > 0 ? 'var(--green)' : rec.actual_net_usd < 0 ? 'var(--red)' : 'var(--muted)';
+          return `<tr>
+            <td style="font-size:12px;color:var(--muted)">${ts}</td>
+            <td><span style="color:${qc};font-weight:700">${q}${missing}</span></td>
+            <td style="color:${pnlColor};font-family:monospace">${pnl}</td>
+            <td style="color:var(--muted)">${rec.actual_hold_hours!=null?rec.actual_hold_hours.toFixed(1)+'h':'—'}</td>
+            <td style="color:var(--muted);font-size:12px">${escHtml(rec.actual_exit_reason||'—')}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--muted)">${(rec.log_id||'—').slice(-8)}</td>
+          </tr>`;
+        } else if (_mlTable === 'sell') {
+          const q = rec.sell_quality || '—';
+          const qc = ML_QUALITY_STYLE[q] || '#8b949e';
+          const pnl = rec.net_usd != null ? `${rec.net_usd>=0?'+':''}$${(+rec.net_usd).toFixed(2)}` : '—';
+          const pnlColor = rec.net_usd > 0 ? 'var(--green)' : rec.net_usd < 0 ? 'var(--red)' : 'var(--muted)';
+          return `<tr>
+            <td style="font-size:12px;color:var(--muted)">${ts}</td>
+            <td><span style="color:${qc};font-weight:700">${q}${missing}</span></td>
+            <td style="color:${pnlColor};font-family:monospace">${pnl}</td>
+            <td style="color:var(--muted)">${rec.hold_hours!=null?rec.hold_hours.toFixed(1)+'h':'—'}</td>
+            <td style="color:var(--muted);font-size:12px">${escHtml(rec.exit_reason||'—')}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--muted)">${(rec.log_id||'—').slice(-8)}</td>
+          </tr>`;
+        } else if (_mlTable === 'skip') {
+          const q = rec.market_verdict || '—';
+          const qc = ML_QUALITY_STYLE[q] || '#8b949e';
+          const caught = rec.bot_caught_it ? '<span style="color:var(--green)">✅ yes</span>' : '<span style="color:var(--muted)">no</span>';
+          return `<tr>
+            <td style="font-size:12px;color:var(--muted)">${ts}</td>
+            <td><span style="color:${qc};font-weight:700">${q}${missing}</span></td>
+            <td>${caught}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--muted)">${(rec.log_id||'—').slice(-8)}</td>
+          </tr>`;
+        } else { // hold
+          const q = rec.hold_quality || '—';
+          const qc = ML_QUALITY_STYLE[q] || '#8b949e';
+          const pct = rec.pct_from_buy != null ? `${rec.pct_from_buy>=0?'+':''}${(+rec.pct_from_buy).toFixed(2)}%` : '—';
+          return `<tr>
+            <td style="font-size:12px;color:var(--muted)">${ts}</td>
+            <td><span style="color:${qc};font-weight:700">${q}${missing}</span></td>
+            <td style="font-family:monospace">${pct}</td>
+            <td style="color:var(--muted)">${rec.hold_hours!=null?rec.hold_hours.toFixed(1)+'h':'—'}</td>
+            <td style="font-family:monospace;font-size:11px;color:var(--muted)">${(rec.log_id||'—').slice(-8)}</td>
+          </tr>`;
+        }
+      }).join('');
+    } catch(e) {
+      if (tbody) tbody.innerHTML = `<tr><td colspan="8" style="color:var(--red);text-align:center;padding:16px">❌ ${e.message}</td></tr>`;
+    }
+  }
+
+  // Style drilldown tab buttons on load
+  document.querySelectorAll('.ml-dtab').forEach((b,i) => {
+    b.style.cssText = i===0
+      ? 'background:#0d2a4a;color:var(--accent);border:1px solid var(--accent)44;border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px;font-weight:700'
+      : 'background:#21262d;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:4px 12px;cursor:pointer;font-size:12px';
+  });
+
+  loadDailySummary();
+  setInterval(loadDailySummary, 60000);
+  loadLiveLog();
+  setInterval(loadLiveLog, 5000);
+
+  // ── Initial load ───────────────────────────────────────────────────────────
+  loadPositions();
+  loadWatcherState().then(w => {
+    const wRow = document.getElementById('pos-watcher-row');
+    if (wRow) wRow.innerHTML = renderWatcherRow(w);
+    renderWatcherDetail(w);
+  });
+  startAutoRefresh();
+
+  // ══════════════════════════════════════════════════════════════════════════
+  //  🔧 ADMIN TAB
+  // ══════════════════════════════════════════════════════════════════════════
+  let _adminSecret = '';
+  let _adminInited = false;
+
+  function initAdmin() {
+    if (_adminInited) return;
+    _adminInited = true;
+    // If secret already entered this session, stay unlocked
+    if (_adminSecret) showAdminUi(true);
+  }
+
+  function unlockAdmin() {
+    const inp = document.getElementById('admin-secret-input');
+    const err = document.getElementById('admin-auth-err');
+    const secret = (inp?.value || '').trim();
+    if (!secret) { err.textContent = 'Enter a secret.'; err.style.display='block'; return; }
+    // Verify by calling db_health — cheapest admin action
+    fetch('/api/admin/db_health', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({secret})
+    })
+    .then(r => r.json())
+    .then(d => {
+      if (d.ok) {
+        _adminSecret = secret;
+        err.style.display = 'none';
+        showAdminUi(true);
+        renderDbHealth(d);
+      } else {
+        err.textContent = d.error || 'Auth failed';
+        err.style.display = 'block';
+      }
+    })
+    .catch(e => { err.textContent = 'Server error: ' + e; err.style.display='block'; });
+  }
+
+  function lockAdmin() {
+    _adminSecret = '';
+    document.getElementById('admin-secret-input').value = '';
+    showAdminUi(false);
+  }
+
+  function showAdminUi(unlocked) {
+    document.getElementById('admin-lock').style.display = unlocked ? 'none' : 'block';
+    document.getElementById('admin-ui').style.display  = unlocked ? 'block' : 'none';
+  }
+
+  // Run an action that returns data to display (db_health, pending_counts, show_train_log)
+  async function runAdminAction(action, outId) {
+    const outEl = document.getElementById(outId);
+    if (!outEl) return;
+    outEl.style.display = 'block';
+    outEl.textContent = '⏳ Loading…';
+    try {
+      const r = await fetch('/api/admin/' + action, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({secret: _adminSecret})
+      });
+      const d = await r.json();
+      if (action === 'db_health') { renderDbHealth(d); return; }
+      if (action === 'pending_counts') { renderPendingCounts(d); return; }
+      if (action === 'show_train_log') {
+        outEl.textContent = d.ok ? (d.lines || []).join('\n') : ('❌ ' + (d.error||'error'));
+        return;
+      }
+      outEl.textContent = JSON.stringify(d, null, 2);
+    } catch(e) {
+      outEl.textContent = '❌ ' + e;
+    }
+  }
+
+  // Run a subprocess command
+  async function runAdminCmd(action, outId) {
+    const outEl = document.getElementById(outId);
+    if (!outEl) return;
+    outEl.style.display = 'block';
+    outEl.textContent = '⏳ Running… (may take up to 2 min for training)';
+    try {
+      const r = await fetch('/api/admin/' + action, {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({secret: _adminSecret})
+      });
+      const d = await r.json();
+      let txt = '';
+      if (d.ok !== undefined) txt += d.ok ? '✅ Success\n' : '❌ Failed (rc=' + d.returncode + ')\n';
+      if (d.stdout) txt += d.stdout;
+      if (d.stderr) txt += '\n--- stderr ---\n' + d.stderr;
+      if (d.error)  txt += '❌ ' + d.error;
+      outEl.textContent = txt || 'Done.';
+    } catch(e) {
+      outEl.textContent = '❌ ' + e;
+    }
+  }
+
+  function renderDbHealth(d) {
+    const el = document.getElementById('admin-dbhealth-out');
+    if (!el) return;
+    if (!d.ok) { el.innerHTML = `<span style="color:var(--red)">❌ ${d.error}</span>`; return; }
+    const c = d.counts || {};
+    const p = d.pending || {};
+    const rows = [
+      ['buy_decisions',  c.buy_decisions,  p.buy],
+      ['sell_decisions', c.sell_decisions, p.sell],
+      ['skip_decisions', c.skip_decisions, p.skip],
+      ['hold_decisions', c.hold_decisions, p.hold],
+    ].map(([t,cnt,pend]) =>
+      `<tr>
+        <td style="padding:4px 8px;color:var(--text)">${t}</td>
+        <td style="padding:4px 8px;color:var(--accent);text-align:right">${cnt ?? '?'}</td>
+        <td style="padding:4px 8px;color:${(pend||0)>0?'var(--yellow)':'var(--muted)'};text-align:right">${pend ?? 0} pending</td>
+      </tr>`
+    ).join('');
+    el.innerHTML = `<table style="border-collapse:collapse;width:100%">
+      <thead><tr style="color:var(--muted);font-size:11px">
+        <th style="text-align:left;padding:4px 8px">Table</th>
+        <th style="text-align:right;padding:4px 8px">Total rows</th>
+        <th style="text-align:right;padding:4px 8px">Pending checks</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">DB: ${d.db_path || ''}</div>`;
+  }
+
+  function renderPendingCounts(d) {
+    const el = document.getElementById('admin-pending-out');
+    if (!el) return;
+    if (!d.ok) { el.innerHTML = `<span style="color:var(--red)">❌ ${d.error}</span>`; return; }
+    const p = d.pending || {};
+    const rows = Object.entries(p).map(([nm, info]) =>
+      `<tr>
+        <td style="padding:4px 8px;color:var(--text)">pending_${nm}_checks.json</td>
+        <td style="padding:4px 8px;color:${(info.count||0)>0?'var(--yellow)':'var(--muted)'};text-align:right">${info.count}</td>
+        <td style="padding:4px 8px;font-size:11px;color:var(--muted)">${info.note||''}</td>
+      </tr>`
+    ).join('');
+    el.innerHTML = `<table style="border-collapse:collapse;width:100%">
+      <thead><tr style="color:var(--muted);font-size:11px">
+        <th style="text-align:left;padding:4px 8px">File</th>
+        <th style="text-align:right;padding:4px 8px">Items pending</th>
+        <th style="padding:4px 8px"></th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  // ══════════════════════════════════════════════════════════════
+  // TOKENS TAB — full token list + detail modal
+  // ══════════════════════════════════════════════════════════════
+
+  const ALL_TOKENS = [
+    "HBAR","SOL","ADA","XRP","DOGE","LINK","AVAX","XLM","THETA","FET",
+    "ALGO","UNI","NEAR","ATOM","RENDER","DOT","LTC","ICP","SUI","PENGU"
+  ];
+
+  let _tokensLiveData   = null;   // cached from /api/status
+  let _tokensPersistData = null;  // cached from /download/persist
+
+  async function loadTokensTab() {
+    const grid = document.getElementById('token-grid');
+    if (!grid) return;
+    grid.innerHTML = '<div style="color:var(--muted);font-size:13px">Loading...</div>';
+
+    try {
+      const [r1, r2] = await Promise.allSettled([
+        fetch('/api/status?t=' + Date.now()),
+        fetch('/download/persist?t=' + Date.now()),
+      ]);
+      if (r1.status === 'fulfilled' && r1.value.ok) _tokensLiveData    = await r1.value.json();
+      if (r2.status === 'fulfilled' && r2.value.ok) _tokensPersistData = await r2.value.json();
+    } catch(_) {}
+
+    const liveTokens = _tokensLiveData?.tokens    || {};
+    const persistPos = _tokensPersistData?.positions || {};
+
+    grid.innerHTML = ALL_TOKENS.map(sym => {
+      const live    = liveTokens[sym]  || {};
+      const persist = persistPos[sym]  || {};
+      const holding = live.holding || !!persist.qty;
+      const dca     = persist.dca_count ?? 0;
+
+      let gainPct = null;
+      if (holding && live.price > 0 && live.buy_price > 0) {
+        gainPct = (live.price - live.buy_price) / live.buy_price * 100;
+      }
+
+      const borderColor = !holding ? 'var(--border)'
+        : gainPct === null ? 'var(--muted)'
+        : gainPct >= 0    ? 'var(--green)' : 'var(--red)';
+
+      const gainBadge = gainPct !== null
+        ? `<div style="font-size:11px;color:${gainPct>=0?'var(--green)':'var(--red)'};margin-top:2px">${gainPct>=0?'+':''}${gainPct.toFixed(2)}%</div>`
+        : '';
+
+      const dcaBadge = dca > 0
+        ? `<span style="font-size:10px;background:${dca>=4?'var(--red)':dca>=2?'var(--orange)':'#1f6feb'};color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px">DCA#${dca}</span>`
+        : '';
+
+      const holdBadge = holding
+        ? `<div style="font-size:11px;color:var(--muted);margin-top:1px">HOLDING${dcaBadge}</div>`
+        : `<div style="font-size:11px;color:var(--muted);margin-top:1px">watching</div>`;
+
+      return `<div onclick="openTokenModal('${sym}')"
+        style="background:var(--bg);border:1px solid ${borderColor};border-radius:8px;padding:12px;cursor:pointer;transition:border-color .15s"
+        onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='${borderColor}'">
+        <div style="font-weight:700;font-size:15px">${sym}</div>
+        ${holdBadge}
+        ${gainBadge}
+      </div>`;
+    }).join('');
+  }
+
+  async function openTokenModal(sym) {
+    const modal = document.getElementById('token-modal');
+    if (!modal) return;
+    modal.style.display = 'block';
+    document.getElementById('modal-header').innerHTML   = `<h2 style="margin:0">🪙 ${sym} — Full History</h2>`;
+    document.getElementById('modal-position').innerHTML = '<div style="color:var(--muted);font-size:13px">Loading...</div>';
+    document.getElementById('modal-journal').innerHTML  = '';
+    document.getElementById('modal-logs').innerHTML     = '';
+
+    let data = null;
+    try {
+      const r = await fetch(`/api/token/${sym}?t=` + Date.now());
+      if (r.ok) data = await r.json();
+    } catch(_) {}
+
+    if (!data) {
+      document.getElementById('modal-position').innerHTML = '<div style="color:var(--red)">⚠️ Could not load data — is bot_server.py running?</div>';
+      return;
+    }
+
+    // ── Current position ─────────────────────────────────────────────────────
+    const pos = data.position;
+    if (pos) {
+      const avgBuy  = pos.buy_price || 0;
+      const qty     = pos.qty || 0;
+      const dca     = pos.dca_count ?? 0;
+      const age     = pos.time ? ((Date.now()/1000 - pos.time)/3600).toFixed(1) + 'h' : '?';
+      const maxDca  = 4;
+      const nextDca = ['3%','6%','10%','15%'];
+      const nextReq = dca < maxDca ? `DCA#${dca+1} needs ${nextDca[dca]} drop` : '🚫 Max DCAs reached';
+      document.getElementById('modal-position').innerHTML = `
+        <div class="card" style="background:#1a2332;border-color:#1f6feb">
+          <strong>📌 Current Position</strong>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px;font-size:13px">
+            <div><span style="color:var(--muted)">Avg Buy</span><br><strong>$${avgBuy.toFixed(avgBuy<0.01?6:4)}</strong></div>
+            <div><span style="color:var(--muted)">Qty</span><br><strong>${qty.toLocaleString()}</strong></div>
+            <div><span style="color:var(--muted)">Value</span><br><strong>$${(avgBuy*qty).toFixed(2)}</strong></div>
+            <div><span style="color:var(--muted)">Age</span><br><strong>${age}</strong></div>
+            <div><span style="color:var(--muted)">DCA Count</span><br><strong>${dca}/${maxDca}</strong></div>
+            <div><span style="color:var(--muted)">Next DCA</span><br><strong style="color:${dca>=maxDca?'var(--red)':'var(--accent)'}">${nextReq}</strong></div>
+          </div>
+        </div>`;
+    } else {
+      document.getElementById('modal-position').innerHTML = `<div style="color:var(--muted);font-size:13px;padding:8px 0">No open position for ${sym}</div>`;
+    }
+
+    // ── Journal events ───────────────────────────────────────────────────────
+    const journal = data.journal || [];
+    if (journal.length) {
+      const typeIcon = t => t==='BUY'?'✅':t==='SELL'?'💰':t==='DCA'?'➕':'📝';
+      const rows = [...journal].reverse().map(e => {
+        const ts = e.ts || e.time || '';
+        const tsFmt = ts ? new Date(ts*1000).toLocaleString() : '';
+        const type  = (e.type||'').toUpperCase();
+        const price = e.price ? `$${(+e.price).toFixed((+e.price)<0.01?6:4)}` : '';
+        const qty   = e.qty   ? `${(+e.qty).toLocaleString()} units` : '';
+        const spent = e.spent ? `$${(+e.spent).toFixed(2)}` : '';
+        const gain  = e.gain  ? `$${(+e.gain).toFixed(2)}` : e.pnl ? `$${(+e.pnl).toFixed(2)}` : '';
+        const dcaN  = e.dca_n ? `DCA#${e.dca_n}` : '';
+        const newAvg= e.new_avg ? `new avg $${(+e.new_avg).toFixed(4)}` : '';
+        return `<tr>
+          <td style="color:var(--muted);white-space:nowrap;font-size:11px">${tsFmt}</td>
+          <td>${typeIcon(type)} <strong>${type}</strong> ${dcaN}</td>
+          <td>${price}</td>
+          <td>${qty}</td>
+          <td>${spent||gain}</td>
+          <td style="color:var(--muted);font-size:11px">${newAvg}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('modal-journal').innerHTML = `
+        <div class="card">
+          <strong>📒 Trade Journal (${journal.length} events)</strong>
+          <div style="overflow-x:auto;margin-top:10px">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead><tr style="color:var(--muted);font-size:11px;border-bottom:1px solid var(--border)">
+              <th style="text-align:left;padding:4px 8px">Time</th>
+              <th style="text-align:left;padding:4px 8px">Type</th>
+              <th style="text-align:left;padding:4px 8px">Price</th>
+              <th style="text-align:left;padding:4px 8px">Qty</th>
+              <th style="text-align:left;padding:4px 8px">USD</th>
+              <th style="text-align:left;padding:4px 8px">Notes</th>
+            </tr></thead>
+            <tbody>${rows}</tbody>
+          </table></div>
+        </div>`;
+    } else {
+      document.getElementById('modal-journal').innerHTML = `<div style="color:var(--muted);font-size:13px;padding:4px 0">No journal entries for ${sym}</div>`;
+    }
+
+    // ── Log lines ────────────────────────────────────────────────────────────
+    const logs = data.logs || [];
+    const totalLogs = data.log_count || 0;
+    if (logs.length) {
+      const levelColor = l => l==='BUY'?'var(--green)':l==='SELL'?'var(--purple)':l==='BLOCK'?'var(--red)':l==='WARN'?'var(--orange)':'var(--muted)';
+      const logRows = logs.slice(-200).reverse().map(({line,level}) =>
+        `<div style="font-size:11px;font-family:monospace;color:${levelColor(level)};padding:2px 0;border-bottom:1px solid #21262d;word-break:break-all">${line}</div>`
+      ).join('');
+      document.getElementById('modal-logs').innerHTML = `
+        <div class="card">
+          <strong>📋 Log Lines (showing last ${Math.min(200,logs.length)} of ${totalLogs})</strong>
+          <div style="max-height:400px;overflow-y:auto;margin-top:10px">${logRows}</div>
+        </div>`;
+    } else {
+      document.getElementById('modal-logs').innerHTML = `<div style="color:var(--muted);font-size:13px;padding:4px 0">No log entries found for ${sym}</div>`;
+    }
+  }
+
+  function closeTokenModal() {
+    const modal = document.getElementById('token-modal');
+    if (modal) modal.style.display = 'none';
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('token-modal')?.addEventListener('click', function(e) {
+    if (e.target === this) closeTokenModal();
+  });
+
+  // ── Risk Mode ────────────────────────────────────────────────────────────────
+  function _applyRiskButtons(mode) {
+    document.getElementById('risk-low').className    = 'risk-btn' + (mode === 'LOW'    ? ' active-low'    : '');
+    document.getElementById('risk-medium').className = 'risk-btn' + (mode === 'MEDIUM' ? ' active-medium' : '');
+    document.getElementById('risk-high').className   = 'risk-btn' + (mode === 'HIGH'   ? ' active-high'   : '');
+  }
+  async function setRiskMode(mode) {
+    _applyRiskButtons(mode);  // optimistic UI
+    try {
+      const r = await fetch('/api/risk_mode', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({mode})
+      });
+      const j = await r.json();
+      if (!j.ok) { alert('Failed to set risk mode: ' + (j.error || 'unknown error')); }
+    } catch(e) { alert('Network error setting risk mode: ' + e); }
+  }
+  // Load current mode on page load
+  fetch('/api/risk_mode').then(r => r.json()).then(j => _applyRiskButtons(j.mode || 'MEDIUM')).catch(() => {});
+
+  // ── Model Only Mode ────────────────────────────────────────────────────────
+  function _applyModelOnly(cfg) {
+    const btn    = document.getElementById('model-only-btn');
+    const acc    = document.getElementById('model-only-acc');
+    const badge  = document.getElementById('model-only-status');
+    if (!btn) return;
+    const on  = cfg && cfg.enabled;
+    const pct = (cfg && cfg.min_accuracy !== undefined) ? cfg.min_accuracy : (acc ? acc.value : '?');
+    btn.textContent = on ? '🤖 ON' : '⚪ OFF';
+    btn.style.background = on ? '#1a7a3a' : '';
+    btn.style.color       = on ? '#fff' : '';
+    btn.style.borderColor = on ? '#1a7a3a' : '';
+    if (acc && cfg && cfg.min_accuracy !== undefined) acc.value = cfg.min_accuracy;
+    if (badge) {
+      badge.style.display = 'inline';
+      if (on) {
+        badge.textContent = '✅ ACTIVE · ' + pct + '%';
+        badge.style.background = '#1a7a3a';
+        badge.style.color = '#fff';
+      } else {
+        badge.textContent = '⚪ OFF · ' + pct + '%';
+        badge.style.background = 'var(--card)';
+        badge.style.color = 'var(--muted)';
+        badge.style.border = '1px solid var(--border)';
+      }
+    }
+  }
+  async function toggleModelOnly() {
+    try {
+      const cur = await fetch('/api/model_only_mode').then(r => r.json());
+      const next = !cur.enabled;
+      const r = await fetch('/api/model_only_mode', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({enabled: next})
+      });
+      const j = await r.json();
+      if (j.ok) _applyModelOnly(j); else alert('Error: ' + (j.error || 'unknown'));
+    } catch(e) { alert('Network error: ' + e); }
+  }
+  async function setModelOnlyAcc(val) {
+    try {
+      const r = await fetch('/api/model_only_mode', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({min_accuracy: parseFloat(val)})
+      });
+      const j = await r.json();
+      if (!j.ok) alert('Error: ' + (j.error || 'unknown'));
+    } catch(e) { alert('Network error: ' + e); }
+  }
+  fetch('/api/model_only_mode').then(r => r.json()).then(_applyModelOnly).catch(() => {});
+  setInterval(() => {
+    fetch('/api/model_only_mode').then(r => r.json()).then(_applyModelOnly).catch(() => {});
+  }, 30000);
+
+  // ── 3-Model toggles (Experience + Rule) ───────────────────────────────────
+  function _applyModelToggles(cfg) {
+    const expBtn  = document.getElementById('exp-model-btn');
+    const ruleBtn = document.getElementById('rule-model-btn');
+    if (!cfg) return;
+    const expOn  = !!cfg.experience_model_enabled;
+    const ruleOn = !!cfg.rule_model_enabled;
+    if (expBtn) {
+      expBtn.textContent     = expOn  ? '🟢 ON' : '⚪ OFF';
+      expBtn.style.background = expOn  ? '#1a7a3a' : '';
+      expBtn.style.color      = expOn  ? '#fff'    : '';
+      expBtn.style.borderColor= expOn  ? '#1a7a3a' : '';
+    }
+    if (ruleBtn) {
+      ruleBtn.textContent     = ruleOn ? '🟢 ON' : '⚪ OFF';
+      ruleBtn.style.background = ruleOn ? '#1a7a3a' : '';
+      ruleBtn.style.color      = ruleOn ? '#fff'    : '';
+      ruleBtn.style.borderColor= ruleOn ? '#1a7a3a' : '';
+    }
+  }
+  async function _postModelConfig(patch) {
+    try {
+      const cur = await fetch('/api/model_only_mode').then(r => r.json());
+      const merged = Object.assign({}, cur, patch);
+      const r = await fetch('/api/model_only_mode', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(merged)
+      });
+      const j = await r.json();
+      if (j.ok) { _applyModelOnly(j); _applyModelToggles(j); }
+      else alert('Error: ' + (j.error || 'unknown'));
+    } catch(e) { alert('Network error: ' + e); }
+  }
+  async function toggleExpModel() {
+    const cur = await fetch('/api/model_only_mode').then(r => r.json()).catch(() => ({}));
+    await _postModelConfig({ experience_model_enabled: !cur.experience_model_enabled });
+  }
+  async function toggleRuleModel() {
+    const cur = await fetch('/api/model_only_mode').then(r => r.json()).catch(() => ({}));
+    await _postModelConfig({ rule_model_enabled: !cur.rule_model_enabled });
+  }
+  // Load initial state
+  fetch('/api/model_only_mode').then(r => r.json()).then(_applyModelToggles).catch(() => {});
+  setInterval(() => {
+    fetch('/api/model_only_mode').then(r => r.json()).then(_applyModelToggles).catch(() => {});
+  }, 30000);
+
+  // ── ML Training Health ────────────────────────────────────────────
+  let _mlHealthTimer = null;
+
+  async function refreshMlHealth() {
+    try {
+      const d = await fetch('/api/ml_status').then(r => r.json());
+
+      // ── Model ages table ──────────────────────────────────────────
+      const tbody = document.getElementById('ml-health-models-tbody');
+      const pill  = document.getElementById('ml-health-status-pill');
+      if (!d.models || d.models.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);padding:8px 6px">No .pkl files found</td></tr>';
+        pill.textContent = '⚠ no models';
+        pill.style.background = '#b45309';
+      } else {
+        let maxAge = 0;
+        tbody.innerHTML = d.models.map(m => {
+          maxAge = Math.max(maxAge, m.age_days);
+          const color = m.age_days <= 8 ? 'var(--green)' : m.age_days <= 14 ? '#d97706' : 'var(--red)';
+          const icon  = m.age_days <= 8 ? '🟢' : m.age_days <= 14 ? '🟡' : '🔴';
+          return `<tr>
+            <td style="padding:2px 6px;font-family:monospace;font-size:11px">${m.name}</td>
+            <td style="padding:2px 6px;text-align:right;color:${color}">${icon} ${m.age_days}d</td>
+            <td style="padding:2px 6px;text-align:right;color:var(--muted);font-size:10px">${m.mtime_iso}</td>
+            <td style="padding:2px 6px;text-align:right;color:var(--muted)">${m.size_kb}</td>
+          </tr>`;
+        }).join('');
+        // Overall pill
+        if (maxAge <= 8) {
+          pill.textContent = '✅ fresh'; pill.style.background = '#166534';
+        } else if (maxAge <= 14) {
+          pill.textContent = '🟡 aging'; pill.style.background = '#92400e';
+        } else {
+          pill.textContent = '🔴 stale'; pill.style.background = '#991b1b';
+        }
+      }
+
+      // ── DB counts ─────────────────────────────────────────────────
+      const dbEl = document.getElementById('ml-health-dbcounts');
+      const dc   = d.db_counts || {};
+      dbEl.innerHTML = ['buy_decisions','sell_decisions','skip_decisions','hold_decisions'].map(t => {
+        const n = dc[t] != null ? dc[t].toLocaleString() : '—';
+        const icon = t.startsWith('buy') ? '✅' : t.startsWith('sell') ? '💰' : t.startsWith('skip') ? '🚫' : '⏳';
+        return `<div>${icon} <b>${t.replace('_decisions','')}</b>: ${n}</div>`;
+      }).join('');
+
+      // ── Crontab ───────────────────────────────────────────────────
+      const cron = d.crontab || '(not loaded)';
+      const cronEl = document.getElementById('ml-health-cron');
+      // highlight the weekly_train line
+      const lines = cron.split('\n').map(l => {
+        if (l.includes('weekly_train')) return `<span style="color:var(--green)">${l}</span>`;
+        return `<span style="color:var(--muted)">${l}</span>`;
+      });
+      cronEl.innerHTML = lines.join('<br>') || '(empty)';
+
+      // ── Reload marker ─────────────────────────────────────────────
+      document.getElementById('ml-health-reload').innerHTML = d.reload_pending
+        ? '<span style="color:#d97706">⏳ Reload pending — bot will hot-swap models within 1h</span>'
+        : '<span style="color:var(--muted)">No reload pending</span>';
+
+      // ── Last train done ───────────────────────────────────────────
+      const ltEl = document.getElementById('ml-health-last-train');
+      ltEl.textContent = d.last_train_done ? '🕐 Last done: ' + d.last_train_done : '';
+
+      // ── Train log ─────────────────────────────────────────────────
+      const logEl  = document.getElementById('ml-health-log');
+      const sizeEl = document.getElementById('ml-health-log-size');
+      sizeEl.textContent = d.train_log_size_kb != null ? `(${d.train_log_size_kb} KB)` : '';
+      const logLines = (d.train_log_lines || []).map(l => {
+        if (l.includes('✅') || l.includes('Done'))      return `<span style="color:var(--green)">${l}</span>`;
+        if (l.includes('❌') || l.includes('failed'))    return `<span style="color:var(--red)">${l}</span>`;
+        if (l.includes('⚠') || l.includes('warning'))   return `<span style="color:#d97706">${l}</span>`;
+        if (l.includes('Phase') || l.includes('━') || l.includes('═')) return `<span style="color:var(--accent)">${l}</span>`;
+        return l;
+      });
+      logEl.innerHTML = logLines.join('\n') || '(empty)';
+      logEl.scrollTop = logEl.scrollHeight;
+
+    } catch(e) {
+      document.getElementById('ml-health-status-pill').textContent = '⚠ error';
+      document.getElementById('ml-health-log').textContent = 'Error fetching /api/ml_status: ' + e;
+    }
+  }
+
+  // Auto-refresh health every 60s when ML Data tab is visible
+  function _startMlHealthRefresh() {
+    refreshMlHealth();
+    if (_mlHealthTimer) clearInterval(_mlHealthTimer);
+    _mlHealthTimer = setInterval(refreshMlHealth, 60000);
+  }
+  // ── end ML Training Health ────────────────────────────────────────
+
+  async function downloadMlDump() {
+    const btn = document.getElementById('ml-dump-btn');
+    btn.textContent = '⏳ Generating…';
+    btn.disabled = true;
+    try {
+      const r = await fetch('/api/ml_dump', { method: 'POST' });
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}));
+        alert('ML dump failed: ' + (j.error || r.statusText));
+        return;
+      }
+      // Trigger browser download
+      const blob = await r.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ml_data_dump.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      alert('Network error: ' + e);
+    } finally {
+      btn.textContent = '📊 ML Dump';
+      btn.disabled = false;
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════
+  //  ML DAILY TAB
+  // ═══════════════════════════════════════════════════════════════════════
+
+  let _mldayLoaded = false;
+
+  async function refreshMlDaily() {
+    const sel = document.getElementById('mlday-date');
+    const statusEl = document.getElementById('mlday-status');
+    const date = sel.value;
+    statusEl.textContent = 'Loading…';
+
+    try {
+      const url = '/api/ml_daily' + (date ? '?date=' + date : '');
+      const r = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+
+      // Populate date picker on first load
+      if (!_mldayLoaded && d.available_dates && d.available_dates.length) {
+        _mldayLoaded = true;
+        sel.innerHTML = d.available_dates.map(dt =>
+          `<option value="${dt}" ${dt === d.day ? 'selected' : ''}>${dt}</option>`
+        ).join('');
+      }
+
+      _mldayRenderAll(d);
+      statusEl.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+    } catch(e) {
+      statusEl.textContent = '⚠ Error: ' + e;
+    }
+  }
+
+  function _mldayBarRows(items, labelKey, nKey, color) {
+    if (!items || !items.length) return '<div style="padding:12px;color:var(--muted);font-size:12px">No data</div>';
+    const max = Math.max(...items.map(r => r[nKey] || 0), 1);
+    const colors = { blue: 'var(--accent)', green: 'var(--green)', red: 'var(--red)', yellow: 'var(--yellow)', purple: 'var(--purple)' };
+    const c = colors[color] || 'var(--accent)';
+    return items.map(r => {
+      const lbl = String(r[labelKey] || '—').slice(0, 32);
+      const n   = r[nKey] || 0;
+      const pct = Math.round(n / max * 100);
+      return `<div style="padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #21262d">
+        <span style="min-width:130px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${lbl}">${lbl}</span>
+        <div style="flex:1;background:#21262d;border-radius:3px;height:6px">
+          <div style="height:6px;border-radius:3px;background:${c};width:${pct}%"></div>
+        </div>
+        <span style="min-width:28px;text-align:right;font-size:12px;font-weight:500;font-family:monospace">${n}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function _mldayBadge(val) {
+    if (!val) return '<span style="color:var(--muted);font-size:11px">—</span>';
+    const map = {
+      GREAT:  '#1c3a26;color:#3fb950', GOOD: '#1f2d1a;color:#7ee787',
+      NEUTRAL:'#292319;color:#d29922', BAD:  '#2d1b1b;color:#f85149',
+      BUY:    '#112233;color:#58a6ff', SELL: '#2d1b1b;color:#f85149',
+      HOLD:   '#221f2d;color:#bc8cff',
+    };
+    const style = map[String(val).toUpperCase()] || '21262d;color:#8b949e';
+    return `<span style="display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;font-weight:600;font-family:monospace;background:#${style}">${val}</span>`;
+  }
+
+  function _mldayRenderAll(d) {
+    // ── Context bar ─────────────────────────────────────────────────────
+    const ctx = d.ctx || {};
+    const ctxItems = [
+      ['BTC Price', ctx.avg_btc ? '$' + Number(ctx.avg_btc).toLocaleString() : '—'],
+      ['BTC RSI',   ctx.avg_btc_rsi ?? '—'],
+      ['Fear & Greed', ctx.avg_fg ? `${ctx.avg_fg} ${ctx.fg_label || ''}` : '—'],
+      ['Market',    ctx.market || '—'],
+    ];
+    document.getElementById('mlday-ctx').innerHTML = ctxItems.map(([k,v]) =>
+      `<div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">${k}</span>
+        <span style="font-family:monospace;font-size:14px;font-weight:600">${v}</span>
+      </div>`
+    ).join('');
+
+    // ── KPIs ────────────────────────────────────────────────────────────
+    const sp = d.sell_pnl || {};
+    const pnl = sp.total_pnl || 0;
+    const pnlColor = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+    const pnlStr  = (pnl >= 0 ? '+' : '') + '$' + Math.abs(pnl).toFixed(2);
+    const wr = d.n_sell ? Math.round((sp.wins || 0) / d.n_sell * 100) + '%' : '—';
+    document.getElementById('mlday-kpis').innerHTML = `
+      <div class="stat-card"><div class="label">Buys</div><div class="value green">${d.n_buy}</div><div class="sub">buy rate ${d.buy_rate}%</div></div>
+      <div class="stat-card"><div class="label">Skips</div><div class="value">${d.n_skip}</div><div class="sub">total evaluated ${d.n_buy + d.n_skip}</div></div>
+      <div class="stat-card"><div class="label">Sells</div><div class="value accent">${d.n_sell}</div><div class="sub">${wr} win rate</div></div>
+      <div class="stat-card"><div class="label">P&L (sells)</div><div class="value" style="color:${pnlColor}">${pnlStr}</div><div class="sub">${sp.wins||0}W / ${sp.losses||0}L</div></div>
+      <div class="stat-card"><div class="label">Avg Hold</div><div class="value yellow">${sp.avg_hold_h ?? '—'}</div><div class="sub">hours per trade</div></div>
+    `;
+
+    // ── Symbol buy table ─────────────────────────────────────────────────
+    document.getElementById('mlday-sym-buy').innerHTML = (d.sym_buy || []).length
+      ? (d.sym_buy || []).map(r => `<tr>
+          <td style="color:var(--accent);font-family:monospace;font-weight:600">${r.symbol}</td>
+          <td style="color:var(--green);font-family:monospace">${r.n_buys}</td>
+          <td style="font-family:monospace">${r.avg_price ?? '—'}</td>
+          <td style="font-family:monospace">${r.avg_sig ?? '—'}</td>
+          <td style="font-family:monospace">${r.avg_rsi ?? '—'}</td>
+          <td style="font-family:monospace">${r.avg_acc_pct != null ? r.avg_acc_pct + '%' : '—'}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="6" style="color:var(--muted);padding:16px">No buys on this date</td></tr>';
+
+    // ── Symbol skip bars ─────────────────────────────────────────────────
+    document.getElementById('mlday-sym-skip').innerHTML = _mldayBarRows(d.sym_skip, 'symbol', 'n_skips', 'blue');
+
+    // ── Symbol sell rows ─────────────────────────────────────────────────
+    document.getElementById('mlday-sym-sell').innerHTML = (d.sym_sell || []).length
+      ? (d.sym_sell || []).map(r => {
+          const pnl = r.total_pnl || 0;
+          const c   = pnl >= 0 ? 'var(--green)' : 'var(--red)';
+          const ps  = (pnl >= 0 ? '+' : '') + pnl.toFixed(2);
+          return `<div style="padding:8px 14px;display:flex;align-items:center;gap:8px;border-bottom:1px solid #21262d">
+            <span style="color:var(--accent);font-family:monospace;font-weight:600">${r.symbol}</span>
+            <span style="margin-left:auto;font-family:monospace;color:${c}">${ps}</span>
+            <span style="font-size:11px;color:var(--muted)">${r.n_sells} sells · ${r.avg_hold_h ?? '—'}h</span>
+          </div>`;
+        }).join('')
+      : '<div style="padding:12px;color:var(--muted);font-size:12px">No sells on this date</div>';
+
+    // ── Skip reasons ──────────────────────────────────────────────────────
+    document.getElementById('mlday-skip-reasons').innerHTML = _mldayBarRows(d.skip_reasons, 'reason', 'n', 'red');
+
+    // ── ML votes ──────────────────────────────────────────────────────────
+    const voteColor = { BUY: 'green', SELL: 'red', HOLD: 'purple' };
+    const vMax = Math.max(...(d.votes || []).map(r => r.n), 1);
+    document.getElementById('mlday-votes').innerHTML = (d.votes || []).length
+      ? (d.votes || []).map(r => {
+          const vc = voteColor[r.ml_vote] || 'blue';
+          const pct = Math.round(r.n / vMax * 100);
+          return `<div style="padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #21262d">
+            <span style="min-width:80px">${_mldayBadge(r.ml_vote)}</span>
+            <div style="flex:1;background:#21262d;border-radius:3px;height:6px">
+              <div style="height:6px;border-radius:3px;background:var(--${vc});width:${pct}%"></div>
+            </div>
+            <span style="min-width:28px;text-align:right;font-size:12px;font-family:monospace">${r.n}</span>
+          </div>`;
+        }).join('')
+      : '<div style="padding:12px;color:var(--muted);font-size:12px">No vote data</div>';
+
+    // ── Buy quality ───────────────────────────────────────────────────────
+    const qColor = { GREAT: 'green', GOOD: 'green', NEUTRAL: 'yellow', BAD: 'red' };
+    const qMax = Math.max(...(d.quality || []).map(r => r.n), 1);
+    document.getElementById('mlday-quality').innerHTML = (d.quality || []).length
+      ? (d.quality || []).map(r => {
+          const qc  = qColor[(r.buy_quality || '').toUpperCase()] || 'blue';
+          const pct = Math.round(r.n / qMax * 100);
+          return `<div style="padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #21262d">
+            <span style="min-width:90px">${_mldayBadge(r.buy_quality)}</span>
+            <div style="flex:1;background:#21262d;border-radius:3px;height:6px">
+              <div style="height:6px;border-radius:3px;background:var(--${qc});width:${pct}%"></div>
+            </div>
+            <span style="min-width:28px;text-align:right;font-size:12px;font-family:monospace">${r.n}</span>
+          </div>`;
+        }).join('')
+      : '<div style="padding:12px;color:var(--muted);font-size:12px">No outcome labels yet (6h window)</div>';
+
+    // ── Exit reasons ──────────────────────────────────────────────────────
+    const eMax = Math.max(...(d.exit_reasons || []).map(r => r.n), 1);
+    document.getElementById('mlday-exits').innerHTML = (d.exit_reasons || []).length
+      ? (d.exit_reasons || []).map(r => {
+          const pnl = r.pnl || 0;
+          const ec  = pnl >= 0 ? 'green' : 'red';
+          const ps  = (pnl >= 0 ? '+' : '') + pnl.toFixed(2);
+          const pct = Math.round(r.n / eMax * 100);
+          return `<div style="padding:8px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #21262d">
+            <span style="min-width:130px;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.exit_reason || '—'}</span>
+            <div style="flex:1;background:#21262d;border-radius:3px;height:6px">
+              <div style="height:6px;border-radius:3px;background:var(--${ec});width:${pct}%"></div>
+            </div>
+            <span style="min-width:28px;text-align:right;font-size:12px;font-family:monospace">${r.n}</span>
+            <span style="min-width:52px;text-align:right;font-size:11px;font-family:monospace;color:var(--${ec})">${ps}</span>
+          </div>`;
+        }).join('')
+      : '<div style="padding:12px;color:var(--muted);font-size:12px">No sells on this date</div>';
+
+    // ── Hourly chart ─────────────────────────────────────────────────────
+    const bMap  = {}; (d.hourly_buy  || []).forEach(r => bMap[r.h]  = r.n);
+    const sMap  = {}; (d.hourly_skip || []).forEach(r => sMap[r.h]  = r.n);
+    const hMax  = Math.max(...Object.values(bMap), ...Object.values(sMap), 1);
+    let cols = '';
+    for (let h = 0; h < 24; h++) {
+      const nb = bMap[h] || 0;
+      const ns = sMap[h] || 0;
+      const bh = nb ? Math.max(3, Math.round(nb / hMax * 60)) : 0;
+      const sh = ns ? Math.max(2, Math.round(ns / hMax * 60)) : 0;
+      cols += `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:2px">
+        ${bh ? `<div style="width:100%;height:${bh}px;border-radius:2px 2px 0 0;background:var(--green)" title="Buys: ${nb}"></div>` : ''}
+        ${sh ? `<div style="width:100%;height:${sh}px;border-radius:2px 2px 0 0;background:#30363D" title="Skips: ${ns}"></div>` : ''}
+      </div>`;
+    }
+    document.getElementById('mlday-hourly').innerHTML = cols;
+
+    // ── Recent buys ───────────────────────────────────────────────────────
+    document.getElementById('mlday-recent').innerHTML = (d.recent_buys || []).length
+          ? (d.recent_buys || []).map(r => {
+              const ts = (r.ts || '').slice(11, 16);
+              return `<tr>
+                <td style="font-family:monospace;color:var(--muted)">${ts}</td>
+                <td style="color:var(--accent);font-family:monospace;font-weight:600">${r.symbol}</td>
+                <td style="font-family:monospace">${r.price ?? '—'}</td>
+                <td style="font-family:monospace">${r.sig ?? '—'}</td>
+                <td>${_mldayBadge(r.ml_vote)}</td>
+                <td style="font-family:monospace;color:var(--muted)">${r.acc_pct != null ? r.acc_pct + '%' : '—'}</td>
+                <td style="font-size:12px;color:var(--muted)">${(r.reason || '—').slice(0, 30)}</td>
+                <td>${_mldayBadge(r.buy_quality)}</td>
+              </tr>`;
+            }).join('')
+          : '<tr><td colspan="8" style="color:var(--muted);padding:16px">No buys on this date</td></tr>';
+  }
+
+  function chatSend() {
+    const inp = document.getElementById('chat-input');
+    const q = inp.value.trim();
+    if (!q) return;
+    inp.value = '';
+
+    const thread = document.getElementById('chat-thread');
+
+    // user bubble
+    thread.insertAdjacentHTML('beforeend', `
+      <div style="align-self:flex-end;max-width:80%;background:var(--accent);
+                  color:#fff;padding:10px 14px;border-radius:12px 12px 2px 12px;
+                  font-size:13px;line-height:1.5">${_chatEsc(q)}</div>`);
+
+    // thinking bubble
+    const tid = 'chat-thinking-' + Date.now();
+    thread.insertAdjacentHTML('beforeend', `
+      <div id="${tid}" style="align-self:flex-start;max-width:88%;background:var(--surface2,#22263a);
+                  color:var(--muted);padding:10px 14px;border-radius:12px 12px 12px 2px;
+                  font-size:13px;font-style:italic">Thinking…</div>`);
+    thread.scrollTop = thread.scrollHeight;
+
+    fetch('/api/chat', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({question: q})
+    })
+    .then(r => r.json())
+    .then(d => {
+      const el = document.getElementById(tid);
+      if (!el) return;
+      if (d.error) {
+        el.style.color = 'var(--red)';
+        el.style.fontStyle = 'normal';
+        el.textContent = '⚠ ' + d.error;
+        return;
+      }
+      let html = `<div style="color:var(--text,#e2e4f0);font-style:normal;white-space:pre-wrap;line-height:1.6">${_chatEsc(d.answer)}</div>`;
+      if (d.intent) html += `<div style="margin-top:8px;font-size:11px;color:var(--muted)">intent: ${d.intent}</div>`;
+      if (d.sources && d.sources.length)
+        html += `<div style="margin-top:4px;font-size:11px;color:var(--muted)">sources: ${d.sources.slice(0,4).join(', ')}</div>`;
+      if (d.buy_candidates && d.buy_candidates.length)
+        html += `<div style="margin-top:6px;font-size:12px;color:var(--green,#34d399);font-weight:600">🏆 Buy candidates: ${d.buy_candidates.join(', ')}</div>`;
+      el.style.background = 'var(--surface)';
+      el.innerHTML = html;
+      thread.scrollTop = thread.scrollHeight;
+    })
+    .catch(e => {
+      const el = document.getElementById(tid);
+      if (el) { el.style.color='var(--red)'; el.textContent = '⚠ ' + e.message; }
+    });
+  }
+
+  function _chatEsc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  // ── Ask Bot chat ──────────────────────────────────────────────────────────
+  const CHAT_QUICK = [
+    'What is my current portfolio?',
+    'Show me recent buy signals',
+    'What coins should I buy today?',
+    'Show trade history for last 7 days',
+    'What is the buy decision for BTC?',
+  ];
+
+  let _chatReady = false;
+
+  function initChat() {
+    if (_chatReady) return;
+    _chatReady = true;
+    const qp = document.getElementById('chat-quick');
+    if (!qp) return;
+    qp.innerHTML = CHAT_QUICK.map(q =>
+      `<button onclick="chatAsk(${JSON.stringify(q)})"
+               style="background:var(--surface2,#22263a);border:1px solid var(--border,#2e3250);
+                      color:var(--text,#e2e4f0);padding:6px 12px;border-radius:16px;
+                      font-size:12px;cursor:pointer;white-space:nowrap">${q}</button>`
+    ).join('');
+  }
+
+  function chatAsk(q) {
+    const inp = document.getElementById('chat-input');
+    if (inp) { inp.value = q; }
+    chatSend();
+  }
+
+</script>
+</body>
+</html>

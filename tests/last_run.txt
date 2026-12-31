@@ -1,0 +1,85 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.12.2, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/pramod/Documents/bot
+collected 1343 items
+
+tests/test_v499.py ..............................                        [  2%]
+tests/test_v4915.py .......                                              [  2%]
+tests/test_v4916.py ......                                               [  3%]
+tests/test_rally_detector.py ..................                          [  4%]
+tests/test_v4918.py ..........                                           [  5%]
+tests/test_v451.py .............                                         [  6%]
+tests/test_token_refactor.py ............................                [  8%]
+tests/test_indicators.py ............................................... [ 11%]
+.................                                                        [ 13%]
+tests/test_exchange.py .........................                         [ 14%]
+tests/test_strategy.py ................................................. [ 18%]
+........................................................................ [ 23%]
+..................................................                       [ 27%]
+tests/test_loss_prevention.py .......................................... [ 30%]
+..........................                                               [ 32%]
+tests/test_bear_market.py ............................                   [ 34%]
+tests/test_bull_reallocation.py ..................                       [ 36%]
+tests/test_bug_fixes.py .......................                          [ 37%]
+tests/test_dynamic_score_floor.py .................................      [ 40%]
+tests/test_manual_override.py ...................                        [ 41%]
+tests/test_ml_data.py .................................................. [ 45%]
+...............                                                          [ 46%]
+tests/test_phantom_and_score.py .................                        [ 47%]
+tests/test_real_data.py .....................................            [ 50%]
+tests/test_bot_server_alert.py ................                          [ 51%]
+tests/test_v4310.py .........................                            [ 53%]
+tests/test_v439.py .........................................             [ 56%]
+tests/test_v440.py ...........................                           [ 58%]
+tests/test_v450.py ..................................                    [ 61%]
+tests/test_v453.py .........                                             [ 61%]
+tests/test_v470_ml_data.py ............................................. [ 65%]
+......................                                                   [ 66%]
+tests/test_v474.py ...............                                       [ 68%]
+tests/test_v475.py ................................                      [ 70%]
+tests/test_v477.py ......                                                [ 70%]
+tests/test_v478.py ...........                                           [ 71%]
+tests/test_v479.py .............                                         [ 72%]
+tests/test_v480.py ...........                                           [ 73%]
+tests/test_v483.py ............                                          [ 74%]
+tests/test_risk_mode.py ................................................ [ 77%]
+..........................                                               [ 79%]
+tests/test_dca_stabilization.py ........................................ [ 82%]
+....                                                                     [ 83%]
+tests/test_dca_stabilization_scenario.py .....................           [ 84%]
+tests/test_entry_quality.py .........................................    [ 87%]
+tests/test_market_pulse.py ...............................               [ 90%]
+tests/test_spike_trail.py ..........................                     [ 92%]
+tests/test_profit_override.py .................                          [ 93%]
+tests/test_token_decimals.py ............                                [ 94%]
+tests/test_train_model.py .................                              [ 95%]
+tests/test_capital_manager.py .......................................... [ 98%]
+...                                                                      [ 98%]
+tests/test_scenarios.py ................                                 [100%]
+
+=============================== warnings summary ===============================
+tests/test_v4916.py: 3 warnings
+tests/test_v4310.py: 7 warnings
+tests/test_v439.py: 5 warnings
+tests/test_spike_trail.py: 1 warning
+  /Users/pramod/Documents/bot/tests/../simplebot.py:3980: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    "hour_utc": datetime.utcnow().hour,
+
+tests/test_v4916.py: 6 warnings
+tests/test_v4310.py: 8 warnings
+tests/test_spike_trail.py: 2 warnings
+  /Users/pramod/Documents/bot/tests/../simplebot.py:2747: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    now     = _dt.datetime.utcnow()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+====================== 1343 passed, 32 warnings in 25.03s ======================
+
+╔══════════════════════════════════════════════════════════╗
+║    SimpleBot v4.9.18 — Full Test Suite (44 files)     ║
+╚══════════════════════════════════════════════════════════╝
+
+
+╔══════════════════════════════════════════════════════════╗
+║  Status:  ALL PASS ✅                                    ║
+╚══════════════════════════════════════════════════════════╝
+

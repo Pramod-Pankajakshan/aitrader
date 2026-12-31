@@ -1,0 +1,15 @@
+{
+  "_comment": "Copy to rag_config.json and fill in. Prefer an environment variable or secret manager for the key.",
+  "gemini_api_key": "YOUR_GEMINI_API_KEY",
+  "bot_dir": "/path/to/bot",
+  "chroma_dir": "/path/to/bot/rag_db",
+  "server_port": 5001,
+  "server_host": "127.0.0.1",
+  "index": {
+    "trades_log_tail_lines": 50000,
+    "ml_training_days_back": 90,
+    "embedding_batch_size": 50,
+    "state_file": "/path/to/bot/rag_db/.index_state.json"
+  },
+  "query": { "top_k": 6, "min_relevance": 0.0 }
+}

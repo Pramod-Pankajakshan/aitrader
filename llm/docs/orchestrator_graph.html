@@ -1,0 +1,206 @@
+<title>SimpleBot Orchestrator</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #0d1117;
+  --surface: #161b22;
+  --border: #30363d;
+  --fg: #c9d1d9;
+  --muted: #8b949e;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f6f8fa; --surface: #ffffff; --border: #d0d7de;
+    --fg: #24292f; --muted: #57606a; color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f6f8fa; --surface: #ffffff; --border: #d0d7de;
+  --fg: #24292f; --muted: #57606a; color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: 'JetBrains Mono', 'Cascadia Code', 'Fira Code', monospace;
+  margin: 0;
+  padding-block: 28px;
+  padding-inline: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+header { text-align: center; }
+h1 {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 4px;
+}
+.sub {
+  font-size: 0.68rem;
+  color: var(--muted);
+  opacity: 0.55;
+  margin: 0;
+  letter-spacing: 0.05em;
+}
+.wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  width: 100%;
+  max-width: 780px;
+  overflow-x: auto;
+}
+svg { display: block; width: 100%; height: auto; }
+.legend {
+  width: 100%;
+  max-width: 780px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.67rem;
+  color: var(--muted);
+}
+.li { display: flex; align-items: center; gap: 7px; }
+.dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+.dash { font-size: 0.9rem; color: #dc2626; letter-spacing: -2px; }
+</style>
+
+<header>
+  <h1>SimpleBot LangGraph Orchestrator</h1>
+  <p class="sub">llm/orchestrator/graph.py — v5.4.2</p>
+</header>
+
+<div class="wrap">
+<svg viewBox="0 0 760 610" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="LangGraph orchestrator flowchart">
+<defs>
+  <marker id="ar" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+    <polygon points="0 0,8 3,0 6" fill="#6b7280"/>
+  </marker>
+  <marker id="ar-r" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+    <polygon points="0 0,8 3,0 6" fill="#ef4444"/>
+  </marker>
+  <style>
+    .e  { fill:none; stroke:#4b5563; stroke-width:1.6; marker-end:url(#ar) }
+    .er { fill:none; stroke:#ef4444; stroke-width:1.6; stroke-dasharray:6,3; marker-end:url(#ar-r) }
+    .lbl { font:600 11px 'JetBrains Mono',monospace; fill:#fff; text-anchor:middle; dominant-baseline:middle }
+    .lbl-sm { font:600 9.5px 'JetBrains Mono',monospace; fill:#fff; text-anchor:middle; dominant-baseline:middle }
+    .el { font:400 9.5px 'JetBrains Mono',monospace; text-anchor:middle }
+    .el-r { font:400 9px 'JetBrains Mono',monospace; fill:#f87171; text-anchor:middle }
+  </style>
+</defs>
+
+<!-- ── EDGES ─────────────────────────────────────── -->
+
+<!-- START → parse_intent -->
+<line x1="380" y1="62" x2="380" y2="99" class="e"/>
+
+<!-- parse_intent → portfolio (left) -->
+<path d="M 330,138 Q 108,162 108,196" class="e"/>
+<text x="195" y="161" class="el" fill="#9ca3af">portfolio</text>
+
+<!-- parse_intent → run_rag (center) -->
+<line x1="380" y1="138" x2="380" y2="196" class="e"/>
+
+<!-- parse_intent → run_signal (right) -->
+<path d="M 432,138 Q 652,162 652,196" class="e"/>
+<text x="566" y="160" class="el" fill="#9ca3af">buy_signal</text>
+
+<!-- intent label under parse node -->
+<text x="380" y="175" class="el" fill="#6b7280">↓ Send() per token</text>
+
+<!-- portfolio → feedback_check -->
+<path d="M 108,235 Q 108,330 277,330" class="e"/>
+
+<!-- run_rag → feedback_check -->
+<line x1="380" y1="235" x2="380" y2="311" class="e"/>
+
+<!-- run_signal → feedback_check -->
+<path d="M 652,235 Q 652,330 483,330" class="e"/>
+
+<!-- feedback_check → fan_out_retry -->
+<path d="M 315,350 Q 148,380 148,411" class="e"/>
+<text x="208" y="378" class="el" fill="#9ca3af">LOW /</text>
+<text x="208" y="390" class="el" fill="#9ca3af">INSUFF.</text>
+
+<!-- feedback_check → synthesize -->
+<path d="M 445,350 Q 587,380 587,411" class="e"/>
+<text x="540" y="372" class="el" fill="#9ca3af">HIGH/MED</text>
+<text x="540" y="384" class="el" fill="#9ca3af">retry ≥ 2</text>
+
+<!-- synthesize → END -->
+<line x1="587" y1="449" x2="587" y2="513" class="e"/>
+
+<!-- fan_out_retry → run_rag (retry loop, dashed red) -->
+<path d="M 228,430 C 320,430 320,260 380,235" class="er"/>
+<text x="295" y="360" class="el-r">retry +</text>
+<text x="295" y="372" class="el-r">widen dates</text>
+
+<!-- ── NODES ─────────────────────────────────────── -->
+
+<!-- START -->
+<circle cx="380" cy="40" r="22" fill="#15803d"/>
+<text x="380" y="40" class="lbl">START</text>
+
+<!-- parse_intent -->
+<rect x="280" y="99" width="200" height="39" rx="7" fill="#1d4ed8"/>
+<text x="380" y="118" class="lbl">parse_intent</text>
+<text x="380" y="130" class="lbl-sm" style="opacity:.75">Gemini JSON</text>
+
+<!-- run_portfolio -->
+<rect x="28" y="196" width="160" height="39" rx="7" fill="#92400e"/>
+<text x="108" y="215" class="lbl-sm">run_portfolio</text>
+
+<!-- run_rag_for_token -->
+<rect x="286" y="196" width="188" height="39" rx="7" fill="#92400e"/>
+<text x="380" y="215" class="lbl-sm">run_rag_for_token</text>
+
+<!-- run_signal_for_token -->
+<rect x="558" y="196" width="188" height="39" rx="7" fill="#92400e"/>
+<text x="652" y="215" class="lbl-sm">run_signal_for_token</text>
+
+<!-- feedback_check -->
+<rect x="277" y="311" width="206" height="39" rx="7" fill="#6d28d9"/>
+<text x="380" y="330" class="lbl">feedback_check</text>
+
+<!-- fan_out_retry -->
+<rect x="66" y="411" width="164" height="39" rx="7" fill="#b91c1c"/>
+<text x="148" y="430" class="lbl-sm">fan_out_retry</text>
+
+<!-- synthesize -->
+<rect x="509" y="411" width="156" height="39" rx="7" fill="#0e7490"/>
+<text x="587" y="430" class="lbl">synthesize</text>
+
+<!-- END -->
+<circle cx="587" cy="535" r="22" fill="#15803d"/>
+<text x="587" y="535" class="lbl">END</text>
+
+<!-- ── CONFIDENCE BADGE ───────────────────────────── -->
+<rect x="560" y="285" width="148" height="52" rx="5" fill="none" stroke="#374151" stroke-width="1" stroke-dasharray="3,2"/>
+<text x="634" y="303" class="el" fill="#6b7280">confidence</text>
+<text x="634" y="316" class="el" fill="#6b7280">HIGH  ████</text>
+<text x="634" y="329" class="el" fill="#6b7280">MEDIUM ███</text>
+<text x="634" y="342" class="el" fill="#dc2626">LOW    ██ retry</text>
+
+</svg>
+</div>
+
+<div class="legend">
+  <div class="li"><div class="dot" style="background:#15803d"></div>START / END</div>
+  <div class="li"><div class="dot" style="background:#1d4ed8"></div>parse_intent — Gemini JSON extraction (intent / tokens / dates)</div>
+  <div class="li"><div class="dot" style="background:#92400e"></div>tool nodes — ChromaDB cosine search · Ollama embeddings · bot_state.json</div>
+  <div class="li"><div class="dot" style="background:#6d28d9"></div>feedback_check — aggregates confidence, widens date window on retry</div>
+  <div class="li"><div class="dot" style="background:#b91c1c"></div>fan_out_retry — passthrough node; conditional edge re-issues Send()s</div>
+  <div class="li"><div class="dot" style="background:#0e7490"></div>synthesize — merges chunks, builds PromptBuilder prompt, calls Gemini</div>
+  <div class="li"><span class="dash">╌╌</span>retry loop: max 2× · +7 days per retry · dashed red</div>
+</div>

@@ -1,0 +1,66 @@
+# docker-compose.yml — Binance LLM MCP container
+# ================================================
+# Run from /home/pramod/bot/llm/mcp/:
+#   docker compose up -d
+#   docker compose logs -f
+#   docker compose down
+
+version: '3.9'
+
+services:
+  binance-mcp:
+    build:
+      context: ../..          # build context = /home/pramod/bot (repo root)
+      dockerfile: llm/mcp/Dockerfile
+    container_name: binance_llm_mcp
+    restart: unless-stopped
+
+    # Bind ONLY to localhost — the LangGraph orchestrator is on the same host.
+    # Never expose port 8002 to the external network.
+    ports:
+      - "127.0.0.1:8002:8002"
+
+    # Load secrets from .env (NEVER commit .env — add to .gitignore)
+    env_file:
+      - .env
+
+    environment:
+      MCP_HOST: "0.0.0.0"
+      MCP_PORT: "8002"
+      BOT_PERSIST_PATH: "/data/bot_persist.json"
+      # Binance.US production API (read-only key, no withdrawal perms)
+      BINANCE_BASE_URL: "https://api.binance.us"
+      # Circuit breaker: open after 3 consecutive failures, retry after 60s
+      CB_FAIL_MAX: "3"
+      CB_RESET_TIMEOUT: "60"
+      # Binance call timeout (seconds)
+      REQUEST_TIMEOUT_SEC: "10.0"
+
+    volumes:
+      # Mount bot_persist.json read-only so container can read portfolio state
+      # without needing write access to the bot's datastore
+      - /home/pramod/bot/datastore/trades/bot_persist.json:/data/bot_persist.json:ro
+
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import httpx; r=httpx.get('http://localhost:8002/health',timeout=5); exit(0 if r.status_code<500 else 1)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+
+    # Resource limits — keep container lean
+    deploy:
+      resources:
+        limits:
+          cpus: '0.50'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 64M
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

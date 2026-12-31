@@ -1,0 +1,634 @@
+<title>SimpleBot LLM Flow</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --bg:       #f0f2f6;
+    --surf:     #ffffff;
+    --surf2:    #f7f8fa;
+    --border:   #d8dee8;
+    --text:     #1a2535;
+    --muted:    #5d7087;
+    --faint:    #9aaabb;
+    --blue:     #1a6fdb;
+    --blue-bg:  #eef4ff;
+    --blue-bdr: #b8d0f8;
+    --green:    #0d9450;
+    --green-bg: #edfaf3;
+    --green-bdr:#a8e0c0;
+    --amber:    #a86a00;
+    --amber-bg: #fff8e6;
+    --amber-bdr:#f0d080;
+    --purple:   #6438c8;
+    --purple-bg:#f4eeff;
+    --purple-bdr:#c8a8f0;
+    --red:      #b83020;
+    --red-bg:   #fff0ee;
+    --teal:     #0878a0;
+    --teal-bg:  #eaf6fa;
+    --teal-bdr: #90d0e8;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+    padding-inline: 20px;
+    padding-block: 28px;
+    line-height: 1.5;
+  }
+
+  /* page header */
+  .pg-hdr { margin-bottom: 36px; }
+  .pg-hdr h1 { font-size: 18px; font-weight: 700; color: var(--text); letter-spacing: -.3px; }
+  .pg-hdr p  { color: var(--muted); font-size: 12px; margin-top: 4px; }
+
+  /* phase bar */
+  .phase-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surf);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px 4px 8px;
+    margin-bottom: 18px;
+    font-size: 10px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+  .phase-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* step */
+  .step {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 0 16px;
+    margin-bottom: 0;
+  }
+
+  /* step spine */
+  .spine {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .step-num {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .spine-line {
+    width: 2px;
+    flex: 1;
+    min-height: 20px;
+  }
+
+  /* step body */
+  .step-body { padding-bottom: 24px; }
+
+  .step-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 2px;
+    margin-top: 4px;
+  }
+  .step-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: 10px;
+    line-height: 1.6;
+  }
+
+  /* example block */
+  .ex {
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    margin-bottom: 8px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+  }
+  .ex-hdr {
+    padding: 4px 10px;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    background: var(--surf2);
+    color: var(--muted);
+  }
+  .ex-body {
+    padding: 10px;
+    background: var(--surf);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow-x: auto;
+  }
+
+  /* transform arrow */
+  .tx-arrow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 6px 0;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .tx-arrow::before {
+    content: '↓';
+    font-size: 14px;
+    color: var(--faint);
+  }
+
+  /* two-col layout for side-by-side */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* result chip */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    border-radius: 4px;
+    padding: 3px 8px;
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 600;
+    margin: 2px 2px 2px 0;
+  }
+
+  /* section divider */
+  .divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 0 24px;
+    color: var(--faint);
+    font-size: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: .06em;
+  }
+  .divider::before, .divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* verdict display */
+  .verdict-display {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: var(--surf);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    flex-wrap: wrap;
+  }
+  .verdict-badge {
+    flex-shrink: 0;
+    padding: 6px 16px;
+    border-radius: 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: .05em;
+  }
+  .verdict-text {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.7;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ui mock */
+  .ui-mock {
+    background: #1a2535;
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: #7a9ab8;
+  }
+  .ui-mock .ui-title { color: #b8d0e8; font-weight: 600; font-size: 11px; margin-bottom: 10px; }
+  .ui-badge {
+    display: inline-block;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-weight: 700;
+    font-size: 11px;
+    margin-right: 8px;
+    margin-bottom: 6px;
+  }
+
+  @media (max-width: 600px) {
+    .two-col, .three-col { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="pg-hdr">
+  <h1>SimpleBot LLM — Detailed Flow</h1>
+  <p>End-to-end: raw log data → ChromaDB vectors → Gemini verdict → dashboard badge</p>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PHASE A: INDEX TIME -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="phase-bar">
+  <div class="phase-dot" style="background:#0d9450"></div>
+  Phase A — Index Time &nbsp;(runs on schedule · rag_indexer.py)
+</div>
+
+<!-- STEP 1 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--green-bg);color:var(--green);border:1.5px solid var(--green-bdr)">1</div>
+    <div class="spine-line" style="background:var(--green-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Read source data</div>
+    <div class="step-desc">rag_indexer.py reads 5 data sources. For each row it checks the state file — if already indexed (id seen before), skip it. Only new rows continue.</div>
+
+    <div class="two-col">
+      <div>
+        <div class="ex">
+          <div class="ex-hdr" style="color:var(--green)">ml_training_data.jsonl — raw row</div>
+          <div class="ex-body" style="color:#1a7a50">{
+  "ts": "2026-09-20T14:22:15",
+  "symbol": "ATOM",
+  "decision": "SKIP",
+  "reason": "score_gate",
+  "score": 34,
+  "rsi": 67.2,
+  "macd_hist": -0.0214,
+  "btc_drop_pct": -2.1,
+  "fg_value": 35,
+  "fg_zone": "Fear",
+  "ema_cross": "bearish",
+  "bb_pct": 0.72,
+  "outcome_label": "unlabeled"
+}</div>
+        </div>
+      </div>
+      <div>
+        <div class="ex">
+          <div class="ex-hdr" style="color:var(--amber)">market_signals.jsonl — NEW · raw row</div>
+          <div class="ex-body" style="color:#7a5800">{
+  "ts": "2026-09-20T20:30:00",
+  "btc_rsi": 58.2,
+  "fg_value": 42,
+  "fg_zone": "Fear",
+  "btc_drop_1h": -0.8,
+  "btc_momentum": "weak",
+  "skip_rate_today": 94.2,
+  "top_skip_reason": "score_gate",
+  "n_positions": 3,
+  "usd_balance": 145.20
+}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--green-bg);color:var(--green);border:1.5px solid var(--green-bdr)">2</div>
+    <div class="spine-line" style="background:var(--green-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Chunk → natural language sentence</div>
+    <div class="step-desc">Each raw JSON row is converted into a single readable sentence that captures the key facts. This is what gets embedded — not the raw JSON. The sentence form matches how humans write about trading, which is what Gemini was trained on.</div>
+
+    <div class="two-col">
+      <div>
+        <div class="ex">
+          <div class="ex-hdr">chunk_ml_training() output</div>
+          <div class="ex-body"><span style="color:var(--muted)">text →</span>
+<span style="color:#0d5e38">"ATOM SKIP 2026-09-20 14:22: score_gate.
+score=34 rsi=67.2 macd_hist=-0.021
+btc_drop=-2.1% fg=35(Fear) ema=bearish
+bb_pct=0.72"</span>
+
+<span style="color:var(--muted)">id    →</span> <span style="color:var(--blue)">ml_ATOM_1758379335</span>
+<span style="color:var(--muted)">meta  →</span> sym=ATOM date=2026-09-20
+          type=SKIP source=ml_training
+          reason=score_gate</div>
+        </div>
+      </div>
+      <div>
+        <div class="ex">
+          <div class="ex-hdr">chunk_market_signals() output · NEW</div>
+          <div class="ex-body"><span style="color:var(--muted)">text →</span>
+<span style="color:#7a5800">"Market 2026-09-20 20:30: btc_rsi=58.2
+fg=42(Fear) momentum=weak
+btc_drop_1h=-0.8% skip_rate=94.2%
+top_skip=score_gate positions=3
+cash=$145.20"</span>
+
+<span style="color:var(--muted)">id    →</span> <span style="color:var(--blue)">sig_1758391800</span>
+<span style="color:var(--muted)">meta  →</span> date=2026-09-20
+          type=SIGNAL source=market_signals</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--green-bg);color:var(--green);border:1.5px solid var(--green-bdr)">3</div>
+    <div class="spine-line" style="background:var(--green-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Embed → 768-float vector via Gemini</div>
+    <div class="step-desc">Each sentence is sent to Gemini text-embedding-004 with task_type=RETRIEVAL_DOCUMENT. Returns a 768-number vector that encodes the semantic meaning. Similar meanings end up close together in vector space — "skip due to BTC dropping" and "score_gate when BTC momentum weak" will be near each other.</div>
+
+    <div class="ex">
+      <div class="ex-hdr">Gemini text-embedding-004 API call (batch of 50)</div>
+      <div class="ex-body"><span style="color:var(--muted)"># Input (50 sentences per batch)</span>
+result = genai.embed_content(
+  model=<span style="color:var(--green)">"models/text-embedding-004"</span>,
+  content=[<span style="color:var(--green)">"ATOM SKIP 2026-09-20 14:22: score_gate..."</span>, ...49 more],
+  task_type=<span style="color:var(--green)">"RETRIEVAL_DOCUMENT"</span>
+)
+
+<span style="color:var(--muted)"># Output — list of 768-float vectors</span>
+result[<span style="color:var(--green)">"embedding"</span>][0] = [
+  <span style="color:var(--blue)">0.0213, -0.1438, 0.8721, 0.0044, -0.3312,
+  0.1190, -0.0087, 0.5534, ...</span>  <span style="color:var(--muted)">← 768 floats total</span>
+]
+
+<span style="color:var(--muted)"># Cost: free tier · 1,500 embed calls/day</span>
+<span style="color:var(--muted)"># Rate: 0.1s sleep between batches</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--green-bg);color:var(--green);border:1.5px solid var(--green-bdr)">4</div>
+    <div class="spine-line" style="background:#e0e6ee"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Upsert into ChromaDB</div>
+    <div class="step-desc">Each chunk (id + text + vector + metadata) is upserted into the persistent ChromaDB collection. Upsert = insert if new, update if same id exists. The state file records the latest run timestamp so next run only processes new rows.</div>
+
+    <div class="ex">
+      <div class="ex-hdr">ChromaDB upsert · rag_db/ folder on disk</div>
+      <div class="ex-body"><span style="color:var(--muted)"># collection: "simplebot_rag" · cosine similarity · HNSW index</span>
+collection.upsert(
+  ids        = [<span style="color:var(--green)">"ml_ATOM_1758379335"</span>, <span style="color:var(--green)">"sig_1758391800"</span>, ...],
+  documents  = [<span style="color:var(--green)">"ATOM SKIP 2026-09-20..."</span>, <span style="color:var(--green)">"Market 2026-09-20..."</span>, ...],
+  embeddings = [[0.0213, -0.1438, ...], [0.0198, -0.1201, ...], ...],
+  metadatas  = [{<span style="color:var(--green)">"sym"</span>:<span style="color:var(--green)">"ATOM"</span>, <span style="color:var(--green)">"type"</span>:<span style="color:var(--green)">"SKIP"</span>, ...}, ...]
+)
+
+<span style="color:var(--muted)"># Result after 90 days of data</span>
+collection.count() → <span style="color:var(--blue)">~52,000 chunks</span>  <span style="color:var(--muted)"># grows by ~500/day</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="divider">── QUERY TIME ── (on demand, when dashboard calls /api/llm_market_sentiment or /api/llm_model_health) ──</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PHASE B: QUERY TIME -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="phase-bar">
+  <div class="phase-dot" style="background:#1a6fdb"></div>
+  Phase B — Query Time &nbsp;(on demand · llm_analyst.py → rag_server)
+</div>
+
+<!-- STEP 5 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--blue-bg);color:var(--blue);border:1.5px solid var(--blue-bdr)">5</div>
+    <div class="spine-line" style="background:var(--blue-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Tool fires a typed query</div>
+    <div class="step-desc">llm_analyst.py doesn't ask a free-form question — it fires a precise query string tuned to the vocabulary in the indexed chunks. This ensures high-relevance retrieval.</div>
+
+    <div class="two-col">
+      <div class="ex">
+        <div class="ex-hdr" style="color:var(--green)">Tool 1 — Market Sentiment query</div>
+        <div class="ex-body"><span style="color:var(--muted)"># Designed to match SIGNAL + SKIP chunks</span>
+query = <span style="color:var(--green)">"current market conditions
+btc rsi fear greed momentum
+skip rate score_gate btc_drop"</span></div>
+      </div>
+      <div class="ex">
+        <div class="ex-hdr" style="color:var(--purple)">Tool 2 — Model Health query</div>
+        <div class="ex-body"><span style="color:var(--muted)"># Designed to match BUY/SKIP outcome chunks</span>
+query = <span style="color:var(--green)">"model performance label distribution
+great good slow late loss win rate
+last 7 days buy skip decision"</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 6 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--blue-bg);color:var(--blue);border:1.5px solid var(--blue-bdr)">6</div>
+    <div class="spine-line" style="background:var(--blue-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Embed query → search ChromaDB → top-6 chunks</div>
+    <div class="step-desc">The query string is embedded with task_type=RETRIEVAL_QUERY (different from RETRIEVAL_DOCUMENT — asymmetric embedding improves retrieval quality). ChromaDB computes cosine similarity against all 52k vectors and returns the 6 closest.</div>
+
+    <div class="ex">
+      <div class="ex-hdr">ChromaDB cosine search result (Tool 1 example)</div>
+      <div class="ex-body"><span style="color:var(--muted)"># 6 chunks returned, sorted by relevance (1-distance)</span>
+
+<span style="color:var(--blue)">Rank 1</span>  rel=<span style="color:var(--green)">0.91</span>  <span style="color:var(--green)">"Market 2026-09-20 20:30: btc_rsi=58.2 fg=42(Fear)
+                        momentum=weak btc_drop_1h=-0.8% skip_rate=94.2%"</span>
+
+<span style="color:var(--blue)">Rank 2</span>  rel=<span style="color:var(--green)">0.88</span>  <span style="color:var(--green)">"Market 2026-09-20 20:00: btc_rsi=60.1 fg=41(Fear)
+                        momentum=neutral btc_drop_1h=-0.3% skip_rate=91.0%"</span>
+
+<span style="color:var(--blue)">Rank 3</span>  rel=<span style="color:var(--green)">0.85</span>  <span style="color:var(--green)">"Market 2026-09-20 19:30: btc_rsi=62.4 fg=43(Fear)
+                        momentum=neutral btc_drop_1h=+0.1% skip_rate=87.3%"</span>
+
+<span style="color:var(--blue)">Rank 4</span>  rel=<span style="color:var(--green)">0.79</span>  <span style="color:var(--green)">"ATOM SKIP 2026-09-20 20:15: score_gate. score=34
+                        rsi=67.2 btc_drop=-2.1% fg=35(Fear)"</span>
+
+<span style="color:var(--blue)">Rank 5</span>  rel=<span style="color:var(--green)">0.77</span>  <span style="color:var(--green)">"SOL SKIP 2026-09-20 20:10: score_gate. score=38
+                        rsi=65.0 btc_drop=-2.1% fg=35(Fear)"</span>
+
+<span style="color:var(--blue)">Rank 6</span>  rel=<span style="color:var(--green)">0.74</span>  <span style="color:var(--green)">"DOGE SKIP 2026-09-20 19:58: btc_drop. btc=-2.3%
+                        all buys suppressed"</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 7 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--blue-bg);color:var(--blue);border:1.5px solid var(--blue-bdr)">7</div>
+    <div class="spine-line" style="background:var(--blue-bdr)"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Build prompt → send to Gemini 1.5 Flash</div>
+    <div class="step-desc">The 6 retrieved chunks become the context block. A tight system prompt tells Gemini: answer ONLY from this context, return a verdict word first, cite actual numbers, don't invent. Temperature 0.2 keeps it factual.</div>
+
+    <div class="ex">
+      <div class="ex-hdr">Full prompt sent to Gemini Flash (Tool 1)</div>
+      <div class="ex-body"><span style="color:var(--purple)">SYSTEM:</span>
+You are a trading bot analyst for SimpleBot.
+Answer using ONLY the provided log context below.
+<span style="color:#c03825">Never invent numbers, dates, or reasons not in the context.</span>
+Start your answer with exactly one verdict word on its own line:
+  GOOD  — conditions favour buying
+  OK    — neutral, proceed with caution
+  PANIC — conditions are poor, avoid buying
+Then write 2-3 sentences explaining, citing actual values.
+
+<span style="color:var(--purple)">CONTEXT:</span>
+--- chunk 1 (relevance: 0.91) ---
+Market 2026-09-20 20:30: btc_rsi=58.2 fg=42(Fear)
+momentum=weak btc_drop_1h=-0.8% skip_rate=94.2%
+top_skip=score_gate positions=3 cash=$145.20
+--- chunk 2 (relevance: 0.88) ---
+Market 2026-09-20 20:00: btc_rsi=60.1 fg=41(Fear) ...
+--- chunk 3 ---  ...  --- chunk 4 ---  ...
+--- chunk 5 ---  ...  --- chunk 6 ---  ...
+
+<span style="color:var(--purple)">QUESTION:</span>
+What is the current market sentiment for the trading bot?
+Should it be buying right now?
+
+<span style="color:var(--muted)"># generation_config: temperature=0.2, max_output_tokens=256</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- STEP 8 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--blue-bg);color:var(--blue);border:1.5px solid var(--blue-bdr)">8</div>
+    <div class="spine-line" style="background:#e0e6ee"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Gemini returns verdict + reasoning</div>
+    <div class="step-desc">Gemini reads the 6 chunks and returns a structured answer. llm_analyst.py parses the first word as the verdict, the rest as reasoning. The source chunks are attached as citations.</div>
+
+    <div class="two-col">
+      <div>
+        <div class="ex">
+          <div class="ex-hdr" style="color:var(--amber)">Gemini Flash raw response — Tool 1</div>
+          <div class="ex-body"><span style="color:#a86a00">OK
+
+BTC RSI is at 58.2 with Fear &amp; Greed at 42
+(Fear zone), and momentum is currently weak
+with a 0.8% hourly drop. The bot's skip rate
+today is 94.2%, with score_gate as the dominant
+reason — scores are consistently below the buy
+floor. Conditions are not favourable for new
+positions right now.</span></div>
+        </div>
+        <div style="margin-top:8px">
+          <span class="chip" style="background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bdr)">verdict: OK</span>
+          <span class="chip" style="background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bdr)">confidence: 0.91</span>
+          <span class="chip" style="background:var(--surf2);color:var(--muted);border:1px solid var(--border)">6 sources cited</span>
+        </div>
+      </div>
+      <div>
+        <div class="ex">
+          <div class="ex-hdr" style="color:var(--purple)">Gemini Flash raw response — Tool 2</div>
+          <div class="ex-body"><span style="color:#6438c8">HEALTHY
+
+Over the past 7 days the model shows 38% great
+labels, 29% good, 18% flat, and 15% slow/late
+combined — win rate is strong. ATOM, SOL, and
+HBAR are the top performers by profit. No tokens
+show a loss-heavy label pattern. The PriceRise
+model appears well-calibrated for current market
+conditions.</span></div>
+        </div>
+        <div style="margin-top:8px">
+          <span class="chip" style="background:var(--purple-bg);color:var(--purple);border:1px solid var(--purple-bdr)">verdict: HEALTHY</span>
+          <span class="chip" style="background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bdr)">confidence: 0.87</span>
+          <span class="chip" style="background:var(--surf2);color:var(--muted);border:1px solid var(--border)">6 sources cited</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider">── UI DISPLAY ──</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<!-- PHASE C: UI -->
+<!-- ═══════════════════════════════════════════════════ -->
+<div class="phase-bar">
+  <div class="phase-dot" style="background:#6438c8"></div>
+  Phase C — Dashboard Display &nbsp;(simplebot_dashboard.html)
+</div>
+
+<!-- STEP 9 -->
+<div class="step">
+  <div class="spine">
+    <div class="step-num" style="background:var(--purple-bg);color:var(--purple);border:1.5px solid var(--purple-bdr)">9</div>
+    <div class="spine-line" style="background:none"></div>
+  </div>
+  <div class="step-body">
+    <div class="step-title">Verdict badges shown in dashboard</div>
+    <div class="step-desc">The dashboard calls both endpoints on page load (or on a refresh timer). Results are cached — 10 min for sentiment, 30 min for model health. Clicking the badge expands the reasoning + source citations.</div>
+
+    <div class="ui-mock">
+      <div class="ui-title">⬛ SimpleBot Dashboard &nbsp;—&nbsp; AI Insights panel</div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div>
+          <div style="color:#5a7a99;font-size:9px;margin-bottom:4px;letter-spacing:.05em">MARKET SENTIMENT</div>
+          <span class="ui-badge" style="background:rgba(224,154,32,.2);color:#e09a20">⚠ OK</span>
+        </div>
+        <div>
+          <div style="color:#5a7a99;font-size:9px;margin-bottom:4px;letter-spacing:.05em">MODEL HEALTH</div>
+          <span class="ui-badge" style="background:rgba(34,217,122,.2);color:#22d97a">✓ HEALTHY</span>
+        </div>
+      </div>
+
+      <div style="color:#5a7a99;font-size:9px;border-top:1px solid #1f3050;padding-top:10px;margin-top:4px">
+        <div style="color:#7a9ab8;margin-bottom:4px">▸ Sentiment reasoning</div>
+        BTC RSI=58.2 · F&G=42(Fear) · momentum=weak · skip_rate=94.2%<br>
+        Scores below buy floor. Conditions not favourable for new positions.<br>
+        <div style="margin-top:6px;color:#334455">sources: market_signals ×3 · ml_training ×3 &nbsp;·&nbsp; cached 3m ago</div>
+      </div>
+    </div>
+
+    <div style="margin-top:12px">
+      <div class="ex">
+        <div class="ex-hdr">bot_server.py — /api/llm_market_sentiment response JSON</div>
+        <div class="ex-body">{
+  <span style="color:var(--green)">"verdict"</span>:    <span style="color:var(--green)">"OK"</span>,
+  <span style="color:var(--green)">"reasoning"</span>:  <span style="color:var(--green)">"BTC RSI is at 58.2 with Fear &amp; Greed at 42 (Fear zone)..."</span>,
+  <span style="color:var(--green)">"sources"</span>: [
+    { <span style="color:var(--green)">"text"</span>: <span style="color:var(--green)">"Market 2026-09-20 20:30: btc_rsi=58.2..."</span>, <span style="color:var(--green)">"relevance"</span>: 0.91 },
+    { <span style="color:var(--green)">"text"</span>: <span style="color:var(--green)">"Market 2026-09-20 20:00: btc_rsi=60.1..."</span>, <span style="color:var(--green)">"relevance"</span>: 0.88 },
+    ...
+  ],
+  <span style="color:var(--green)">"cached_at"</span>: <span style="color:var(--green)">"2026-09-20T20:42:00Z"</span>,
+  <span style="color:var(--green)">"cache_ttl_sec"</span>: 600
+}</div>
+      </div>
+    </div>
+  </div>
+</div>

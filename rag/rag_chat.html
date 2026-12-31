@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SimpleBot Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* ── tokens ─────────────────────────────────────────────────────────────── */
+:root {
+  --bg:         #06101e;
+  --surface:    #0b1928;
+  --card:       #0f2035;
+  --border:     #162d46;
+  --border2:    #1e3d5c;
+  --text:       #c2d8ee;
+  --muted:      #4a6a85;
+  --dim:        #091525;
+
+  --blue:       #3d8bff;
+  --blue-glow:  rgba(61,139,255,0.12);
+  --blue-ln:    rgba(61,139,255,0.25);
+  --green:      #22d97a;
+  --green-dim:  rgba(34,217,122,0.10);
+  --green-ln:   rgba(34,217,122,0.25);
+  --amber:      #e0a020;
+  --amber-dim:  rgba(224,160,32,0.10);
+  --red:        #e05050;
+  --red-dim:    rgba(224,80,80,0.10);
+
+  --user-bg:    #0d2544;
+  --bot-bg:     #0b1928;
+  --radius:     10px;
+  --font-mono:  'IBM Plex Mono', 'Cascadia Code', monospace;
+  --font-ui:    'Inter', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg:       #e8f0f8;
+    --surface:  #f0f6fc;
+    --card:     #ffffff;
+    --border:   #bdd0e4;
+    --border2:  #9bbad4;
+    --text:     #0d2040;
+    --muted:    #4a6a85;
+    --dim:      #dde8f4;
+    --blue:     #155ed4;
+    --blue-glow:rgba(21,94,212,0.08);
+    --blue-ln:  rgba(21,94,212,0.22);
+    --green:    #0f9050;
+    --green-dim:rgba(15,144,80,0.08);
+    --green-ln: rgba(15,144,80,0.22);
+    --amber:    #9a6c00;
+    --amber-dim:rgba(154,108,0,0.08);
+    --red:      #c03030;
+    --red-dim:  rgba(192,48,48,0.08);
+    --user-bg:  #dce8f5;
+    --bot-bg:   #f0f6fc;
+  }
+}
+
+/* ── reset ───────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+/* ── top bar ─────────────────────────────────────────────────────────────── */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 20px;
+  height: 52px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+.logo {
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--blue);
+}
+.logo span { color: var(--muted); font-weight: 400; }
+.topbar-sep { flex: 1; }
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  color: var(--muted);
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+.dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--muted); flex-shrink: 0;
+}
+.dot.green  { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.dot.red    { background: var(--red); }
+.dot.amber  { background: var(--amber); }
+.chunk-count {
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  color: var(--muted);
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+
+/* ── layout ──────────────────────────────────────────────────────────────── */
+.layout {
+  display: flex;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* ── sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  width: 230px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+@media (max-width: 700px) { .sidebar { display: none; } }
+
+.sidebar-section {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sidebar-label {
+  font-family: var(--font-mono);
+  font-size: .56rem;
+  font-weight: 600;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+/* sym filter */
+.sym-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.sym-filter label { color: var(--muted); font-size: .62rem; min-width: 32px; }
+#symSelect {
+  flex: 1;
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: .66rem;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+#symSelect:focus { outline: none; border-color: var(--blue); }
+
+/* quick questions */
+.q-list { display: flex; flex-direction: column; gap: 5px; }
+.q-btn {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: .67rem;
+  line-height: 1.45;
+  padding: 7px 10px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.q-btn:hover { border-color: var(--blue-ln); background: var(--blue-glow); }
+
+/* stats */
+.stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.stat-box {
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+.stat-val {
+  font-family: var(--font-mono);
+  font-size: .9rem;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-lbl {
+  font-size: .58rem;
+  color: var(--muted);
+  margin-top: 1px;
+}
+
+/* sidebar scroll */
+.sidebar-scroll { flex: 1; overflow-y: auto; }
+.sidebar-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* ── chat area ───────────────────────────────────────────────────────────── */
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px;
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar { width: 5px; }
+.messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* empty state */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: .75rem;
+  text-align: center;
+}
+.empty-icon {
+  font-size: 2.4rem;
+  opacity: .35;
+  line-height: 1;
+}
+.empty-state p { max-width: 280px; line-height: 1.6; }
+.empty-state .hint {
+  font-size: .6rem;
+  color: var(--border2);
+  margin-top: 4px;
+}
+
+/* message rows */
+.msg-row {
+  display: flex;
+  margin-bottom: 20px;
+  gap: 12px;
+  animation: fadeUp .2s ease;
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.msg-avatar {
+  width: 28px; height: 28px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono);
+  font-size: .6rem;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+.avatar-user { background: var(--blue); color: #fff; }
+.avatar-bot  { background: var(--card); border: 1px solid var(--border2); color: var(--blue); }
+
+.msg-content { flex: 1; min-width: 0; }
+
+.msg-meta {
+  font-family: var(--font-mono);
+  font-size: .58rem;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+
+.bubble {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  line-height: 1.65;
+  font-size: .82rem;
+  word-break: break-word;
+}
+.bubble-user {
+  background: var(--user-bg);
+  border: 1px solid var(--blue-ln);
+  color: var(--text);
+}
+.bubble-bot {
+  background: var(--bot-bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.bubble-bot.streaming::after {
+  content: '▋';
+  color: var(--blue);
+  animation: blink .7s step-end infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* source chips */
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 9px;
+}
+.src-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 3px 7px;
+  font-family: var(--font-mono);
+  font-size: .57rem;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color .12s;
+  max-width: 260px;
+}
+.src-chip:hover { border-color: var(--border2); color: var(--text); }
+.src-sym {
+  font-weight: 600;
+  color: var(--blue);
+}
+.src-type {
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-size: .52rem;
+  font-weight: 600;
+}
+.type-SKIP { background: var(--amber-dim); color: var(--amber); }
+.type-BUY  { background: var(--green-dim); color: var(--green); }
+.type-SELL { background: var(--blue-glow); color: var(--blue); }
+.type-HOLD { background: var(--red-dim); color: var(--red); }
+.type-LOG  { background: var(--dim); color: var(--muted); }
+.src-rel {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+/* error bubble */
+.bubble-error {
+  background: var(--red-dim);
+  border: 1px solid rgba(224,80,80,0.3);
+  color: var(--red);
+  font-family: var(--font-mono);
+  font-size: .72rem;
+}
+
+/* ── input bar ───────────────────────────────────────────────────────────── */
+.input-bar {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 12px 16px;
+  flex-shrink: 0;
+}
+.input-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+#questionInput {
+  flex: 1;
+  background: var(--dim);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: .82rem;
+  padding: 10px 14px;
+  resize: none;
+  min-height: 40px;
+  max-height: 120px;
+  outline: none;
+  transition: border-color .15s;
+  line-height: 1.5;
+}
+#questionInput:focus { border-color: var(--blue); }
+#questionInput::placeholder { color: var(--muted); }
+
+.send-btn {
+  width: 40px; height: 40px;
+  background: var(--blue);
+  border: none;
+  border-radius: var(--radius);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: opacity .15s;
+}
+.send-btn:hover { opacity: .85; }
+.send-btn:disabled { opacity: .35; cursor: not-allowed; }
+.send-btn svg { width: 16px; height: 16px; }
+
+.input-hint {
+  font-size: .6rem;
+  color: var(--muted);
+  margin-top: 6px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+/* ── tooltip for source chip ─────────────────────────────────────────────── */
+.chip-tooltip {
+  position: fixed;
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: .62rem;
+  color: var(--text);
+  max-width: 320px;
+  line-height: 1.6;
+  z-index: 999;
+  pointer-events: none;
+  box-shadow: 0 4px 20px rgba(0,0,0,.4);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">SimpleBot <span>/ Intelligence</span></div>
+  <div class="topbar-sep"></div>
+  <div class="chunk-count" id="chunkCount">— chunks</div>
+  <div class="status-pill" id="statusPill">
+    <div class="dot" id="statusDot"></div>
+    <span id="statusText">connecting…</span>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Filter</div>
+      <div class="sym-filter">
+        <label>token</label>
+        <select id="symSelect">
+          <option value="">All tokens</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-label">Quick Questions</div>
+      <div class="q-list" id="qList">
+        <button class="q-btn" data-q="Why was there no buy on ATOM today?">Why no buy on ATOM today?</button>
+        <button class="q-btn" data-q="What coins had the most skips this week and why?">Most skips this week?</button>
+        <button class="q-btn" data-q="Show me recent profitable trades and what conditions led to them">Recent profitable trades?</button>
+        <button class="q-btn" data-q="What is the current BTC momentum doing to the score floors?">BTC impact on floors?</button>
+        <button class="q-btn" data-q="Which tokens have been on cooldown and for how long?">Tokens on cooldown?</button>
+        <button class="q-btn" data-q="What was the last SELL decision and was it profitable?">Last SELL decision?</button>
+        <button class="q-btn" data-q="Summarise bot activity in the last 24 hours">24h summary</button>
+      </div>
+    </div>
+
+    <div class="sidebar-section sidebar-scroll">
+      <div class="sidebar-label">Index Stats</div>
+      <div class="stat-grid" id="statGrid">
+        <div class="stat-box">
+          <div class="stat-val" id="statTotal">—</div>
+          <div class="stat-lbl">total chunks</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="statLastRun">—</div>
+          <div class="stat-lbl">last indexed</div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- CHAT -->
+  <main class="chat-area">
+    <div class="messages" id="messages">
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">🤖</div>
+        <p>Ask anything about your bot's decisions, trades, and market conditions.</p>
+        <p class="hint">Powered by your log data + Gemini Flash</p>
+      </div>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-row">
+        <textarea
+          id="questionInput"
+          placeholder="Why no buys on ATOM? What's happening with BTC momentum?"
+          rows="1"
+        ></textarea>
+        <button class="send-btn" id="sendBtn" title="Send (Enter)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter to send · Shift+Enter for new line · answers grounded in your bot logs</div>
+    </div>
+  </main>
+</div>
+
+<!-- TOOLTIP -->
+<div class="chip-tooltip" id="chipTooltip" style="display:none"></div>
+
+<script>
+// ── config ───────────────────────────────────────────────────────────────────
+const RAG_URL = 'http://localhost:5001';
+
+// ── state ────────────────────────────────────────────────────────────────────
+let isStreaming = false;
+let sessionStats = { questions: 0, sources: 0 };
+
+// ── DOM refs ─────────────────────────────────────────────────────────────────
+const $messages = document.getElementById('messages');
+const $input    = document.getElementById('questionInput');
+const $sendBtn  = document.getElementById('sendBtn');
+const $empty    = document.getElementById('emptyState');
+const $status   = document.getElementById('statusText');
+const $dot      = document.getElementById('statusDot');
+const $chunk    = document.getElementById('chunkCount');
+const $total    = document.getElementById('statTotal');
+const $lastRun  = document.getElementById('statLastRun');
+const $symSel   = document.getElementById('symSelect');
+const $tooltip  = document.getElementById('chipTooltip');
+
+// ── health check ─────────────────────────────────────────────────────────────
+async function checkHealth() {
+  try {
+    const r = await fetch(`${RAG_URL}/health`, { signal: AbortSignal.timeout(4000) });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json();
+
+    $dot.className = 'dot green';
+    $status.textContent = 'connected';
+    $chunk.textContent = `${d.chunk_count.toLocaleString()} chunks`;
+    $total.textContent = d.chunk_count.toLocaleString();
+
+    if (d.last_indexed && d.last_indexed !== 'never') {
+      const dt = new Date(d.last_indexed);
+      const ago = timeAgo(dt);
+      $lastRun.textContent = ago;
+    } else {
+      $lastRun.textContent = 'never';
+      $dot.className = 'dot amber';
+      $status.textContent = 'needs index';
+    }
+
+    if (d.chunk_count === 0) {
+      $dot.className = 'dot amber';
+      $status.textContent = 'empty index';
+    }
+
+    loadStats();
+  } catch (e) {
+    $dot.className = 'dot red';
+    $status.textContent = 'server offline';
+    $chunk.textContent = '—';
+  }
+}
+
+async function loadStats() {
+  try {
+    const r = await fetch(`${RAG_URL}/stats`, { signal: AbortSignal.timeout(5000) });
+    if (!r.ok) return;
+    const d = await r.json();
+
+    // populate symbol dropdown
+    if (d.top_symbols) {
+      const opts = Object.keys(d.top_symbols).sort();
+      opts.forEach(sym => {
+        const o = document.createElement('option');
+        o.value = sym;
+        o.textContent = `${sym} (${d.top_symbols[sym]})`;
+        $symSel.appendChild(o);
+      });
+    }
+  } catch (e) { /* server offline */ }
+}
+
+function timeAgo(dt) {
+  const diff = (Date.now() - dt) / 1000;
+  if (diff < 60)     return 'just now';
+  if (diff < 3600)   return `${Math.round(diff/60)}m ago`;
+  if (diff < 86400)  return `${Math.round(diff/3600)}h ago`;
+  return `${Math.round(diff/86400)}d ago`;
+}
+
+// ── message rendering ─────────────────────────────────────────────────────────
+function appendUserMsg(text) {
+  hideEmpty();
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg-avatar avatar-user">you</div>
+    <div class="msg-content">
+      <div class="msg-meta">${formatTime(new Date())}</div>
+      <div class="bubble bubble-user">${escHtml(text)}</div>
+    </div>
+  `;
+  $messages.appendChild(row);
+  scrollBottom();
+  return row;
+}
+
+function appendBotMsg() {
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  const bubbleId = 'bubble_' + Date.now();
+  row.innerHTML = `
+    <div class="msg-avatar avatar-bot">ai</div>
+    <div class="msg-content">
+      <div class="msg-meta" id="meta_${bubbleId}">${formatTime(new Date())} · thinking…</div>
+      <div class="bubble bubble-bot streaming" id="${bubbleId}"></div>
+      <div class="sources" id="src_${bubbleId}"></div>
+    </div>
+  `;
+  $messages.appendChild(row);
+  scrollBottom();
+  return {
+    bubble:  document.getElementById(bubbleId),
+    meta:    document.getElementById('meta_' + bubbleId),
+    sources: document.getElementById('src_' + bubbleId),
+  };
+}
+
+function appendSources(container, chunks) {
+  if (!chunks || !chunks.length) return;
+  chunks.forEach((c, i) => {
+    const chip = document.createElement('div');
+    chip.className = 'src-chip';
+    const typeClass = `type-${c.type || 'LOG'}`;
+    chip.innerHTML = `
+      <span class="src-sym">${escHtml(c.sym)}</span>
+      <span class="src-type ${typeClass}">${escHtml(c.type || '?')}</span>
+      <span>${escHtml(c.date || '')}</span>
+      <span class="src-rel">${Math.round(c.relevance * 100)}%</span>
+    `;
+    chip.title = c.text;
+    chip.addEventListener('mouseenter', (e) => showTooltip(e, c.text));
+    chip.addEventListener('mouseleave', hideTooltip);
+    container.appendChild(chip);
+  });
+}
+
+function appendErrorMsg(text) {
+  hideEmpty();
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+  row.innerHTML = `
+    <div class="msg-avatar avatar-bot">ai</div>
+    <div class="msg-content">
+      <div class="msg-meta">${formatTime(new Date())}</div>
+      <div class="bubble bubble-error">⚠ ${escHtml(text)}</div>
+    </div>
+  `;
+  $messages.appendChild(row);
+  scrollBottom();
+}
+
+// ── ask ───────────────────────────────────────────────────────────────────────
+async function ask(question) {
+  if (!question.trim() || isStreaming) return;
+  isStreaming = true;
+  setDisabled(true);
+
+  appendUserMsg(question);
+  const { bubble, meta, sources } = appendBotMsg();
+
+  const symFilter = $symSel.value;
+  const body = { question };
+  if (symFilter) body.sym_filter = symFilter;
+
+  let tokenCount = 0;
+  let answerText = '';
+  const startTime = Date.now();
+
+  try {
+    const resp = await fetch(`${RAG_URL}/ask`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    JSON.stringify(body),
+    });
+
+    if (!resp.ok) throw new Error(`Server error ${resp.status}`);
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+
+      // parse SSE lines
+      const lines = buf.split('\n');
+      buf = lines.pop(); // keep incomplete last line
+
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        let event;
+        try { event = JSON.parse(line.slice(6)); }
+        catch { continue; }
+
+        if (event.type === 'sources') {
+          meta.textContent = `${formatTime(new Date())} · ${event.chunks.length} sources`;
+          appendSources(sources, event.chunks);
+
+        } else if (event.type === 'token') {
+          answerText += event.text;
+          tokenCount++;
+          // render plain text with newlines preserved
+          bubble.innerHTML = answerText.replace(/\n/g, '<br>');
+          bubble.classList.add('streaming');
+          scrollBottom();
+
+        } else if (event.type === 'done') {
+          bubble.classList.remove('streaming');
+          const elapsed = ((Date.now() - startTime) / 1000).toFixed(1);
+          meta.textContent = meta.textContent.replace('thinking…', '') + ` · ${elapsed}s`;
+
+        } else if (event.type === 'error') {
+          bubble.classList.remove('streaming');
+          bubble.classList.add('bubble-error');
+          bubble.innerHTML = `⚠ ${escHtml(event.message)}`;
+        }
+      }
+    }
+
+    if (!answerText) {
+      bubble.classList.remove('streaming');
+      bubble.classList.add('bubble-error');
+      bubble.innerHTML = '⚠ No response received. Is the server running?';
+    }
+
+  } catch (e) {
+    $messages.removeChild($messages.lastElementChild);
+    appendErrorMsg(e.message.includes('fetch') || e.message.includes('Failed')
+      ? 'Cannot reach RAG server. Start it with: python3 rag_server.py'
+      : e.message);
+  }
+
+  isStreaming = false;
+  setDisabled(false);
+  $input.focus();
+}
+
+// ── input handling ────────────────────────────────────────────────────────────
+$sendBtn.addEventListener('click', () => {
+  const q = $input.value.trim();
+  if (q) { $input.value = ''; resizeInput(); ask(q); }
+});
+
+$input.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    const q = $input.value.trim();
+    if (q) { $input.value = ''; resizeInput(); ask(q); }
+  }
+});
+
+$input.addEventListener('input', resizeInput);
+
+function resizeInput() {
+  $input.style.height = 'auto';
+  $input.style.height = Math.min($input.scrollHeight, 120) + 'px';
+}
+
+document.querySelectorAll('.q-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const q = btn.dataset.q;
+    $input.value = q;
+    resizeInput();
+    $input.focus();
+  });
+});
+
+// ── tooltip ───────────────────────────────────────────────────────────────────
+function showTooltip(e, text) {
+  $tooltip.textContent = text;
+  $tooltip.style.display = 'block';
+  positionTooltip(e);
+}
+function positionTooltip(e) {
+  const x = Math.min(e.clientX + 12, window.innerWidth - 340);
+  const y = Math.min(e.clientY + 12, window.innerHeight - 100);
+  $tooltip.style.left = x + 'px';
+  $tooltip.style.top  = y + 'px';
+}
+function hideTooltip() {
+  $tooltip.style.display = 'none';
+}
+
+// ── helpers ───────────────────────────────────────────────────────────────────
+function scrollBottom() {
+  $messages.scrollTop = $messages.scrollHeight;
+}
+function hideEmpty() {
+  if ($empty) { $empty.style.display = 'none'; }
+}
+function setDisabled(d) {
+  $sendBtn.disabled = d;
+  $input.disabled   = d;
+}
+function formatTime(dt) {
+  return dt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// ── init ──────────────────────────────────────────────────────────────────────
+checkHealth();
+setInterval(checkHealth, 30000);  // re-check every 30s
+$input.focus();
+</script>
+</body>
+</html>

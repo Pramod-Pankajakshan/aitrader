@@ -1,0 +1,21 @@
+# Binance LLM MCP container — Python dependencies
+# Pin minor versions for reproducible builds; bump after testing.
+
+# MCP server framework
+mcp>=1.0.0,<2.0.0
+
+# HTTP client (async-capable, keep-alive pool)
+httpx>=0.27.0,<1.0.0
+
+# ASGI server (SSE transport)
+uvicorn[standard]>=0.30.0,<1.0.0
+starlette>=0.37.0,<1.0.0
+
+# Circuit breaker
+pybreaker>=1.0.0,<2.0.0
+
+# Retry with exponential back-off
+tenacity>=8.3.0,<10.0.0
+
+# Type hints (Python 3.10 compat)
+typing_extensions>=4.10.0

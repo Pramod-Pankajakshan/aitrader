@@ -1,0 +1,29 @@
+# macOS / editors
+.DS_Store
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets and local config -- never commit real values.
+# Use config.example.json / rag/rag_config.example.json as templates.
+.env
+.bot_pass
+.simplebot_secrets
+*.keystore
+*.secrets
+config.json
+rag_config.json
+
+# Runtime state
+*.log
+rag_db/
+deploy.flag
+restart.flag
+watcher_state.json

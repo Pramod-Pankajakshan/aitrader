@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "min_accuracy": 20,
+  "experience_model_enabled": false,
+  "rule_model_enabled": false,
+  "3model_decision_enabled": false,
+  "voting_mode": "weighted",
+  "buy_weight_threshold": 0.70,
+  "weights": {
+    "price_rise": 0.50,
+    "experience": 0.30,
+    "rule": 0.20
+  }
+}

@@ -1,0 +1,24 @@
+# SimpleBot tradeable tokens
+# ─────────────────────────────────────────────────────────────
+# Edit this file to add or remove tokens. Restart bot to reload.
+# BTC and ETH are hardcoded as analysis-only — do NOT add them here.
+# Any symbol listed here MUST have an entry in TOKEN_DATA (tokens_config.py).
+# ─────────────────────────────────────────────────────────────
+#
+# Tier 1 — top oscillators (verified Binance.US)
+HBAR,THETA,FET,UNI,NEAR,ATOM,RENDER,ALGO,APT,
+# Tier 2 — solid mid-range (verified Binance.US)
+ADA,XLM,SOL,DOGE,AVAX,LINK,SUI,
+# Tier 2 new — added v5.2.0 (top-25 market cap, USD pair confirmed)
+TRX,BCH,HYPE,SEI,
+# Tier 3 — lower priority (verified Binance.US)
+XRP,DOT,LTC,ICP,
+# Tier 3 extended — added v5.2.0
+AMP,
+# Tier 2 extended — decimals verified v4.9.7
+FTM,LDO,FLOW,KAVA,
+# XTZ — NOT available on Binance.US (confirmed v4.9.7) — do not uncomment
+# Penny/meme (USDT pair — handled via override)
+PENGU,
+# Meme — added v5.2.0
+BONK
