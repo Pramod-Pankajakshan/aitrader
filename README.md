@@ -1,7 +1,7 @@
-<<<<<<< HEAD
-Test
-=======
 # AI Trader (SimpleBot)
+This is a hobby project - it works fine with some profit as the models are trained for a "fearful market with no recovery in the last 12 months".
+This made the models a low risk tool and make buy decisions only when there are lots of green signals. 
+There is a high risk mode which is not great (no data yet for risk being a success in a fearful market), its not tested for a real bull run.
 
 An automated crypto trading bot for Binance.US with an ML signal engine, a risk-first rules layer, a live web dashboard, and an LLM layer (LangGraph + Gemini + MCP) that adds retrieval-augmented analysis and tool-using buy evaluation.
 
